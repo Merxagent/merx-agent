@@ -74,7 +74,7 @@ export function StudioSell({ agentId, draft, siteUrl, sample }: { agentId: strin
       <label className="mt-3 flex items-start gap-2 text-[13px] leading-relaxed text-fg-muted">
         <input type="checkbox" checked={privately} onChange={(e) => setPrivately(e.target.checked)} className="mt-1" disabled={state === "working" || state === "done"} />
         <span>
-          Private sales: every call pays a fresh one-time address only you can open, so nobody can add up your earnings.{" "}
+          Shield Payouts: every call pays a fresh one-time address only you can open, so nobody can add up your earnings.{" "}
           <Link href="/private" className="underline underline-offset-2">
             How it works
           </Link>

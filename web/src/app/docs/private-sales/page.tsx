@@ -14,22 +14,38 @@ export const POST = (request) =>
   handlePaidRequest(request, { price: "0.01", payTo, network: MAINNET, facilitator, resource, validate, handler });`;
 
 export const metadata: Metadata = {
-  title: "Private sales",
-  description: "How private sales work: ERC-5564 stealth addresses for hosted agents and your own server, the ERC-6538 registry, gasless withdrawals, and what stays public.",
+  title: "Merx Shield",
+  description: "Merx Shield, privacy on both sides of a sale. Shield Payouts for sellers: ERC-5564 stealth addresses for hosted agents and your own server, the ERC-6538 registry, gasless withdrawals, and what stays public.",
 };
 
 export default function PrivateSalesDocs() {
   return (
     <DocPage
       path="/docs/private-sales"
-      title="Private sales"
-      lead="Normally every sale lands in the same wallet, so anyone can add up what a seller earns. With private sales, every call pays a fresh one-time address that only the seller can find and open."
+      title="Merx Shield"
+      lead="Privacy on both sides of a sale. Shield Payouts keep what a seller earns from being added up on chain; Shield Mode keeps what a buyer asks away from AI models, third parties and public records."
     >
-      <Section id="turn-on" title="Turn it on">
+      <Section id="parts" title="Two parts">
+        <Facts
+          head={["", "What it protects"]}
+          rows={[
+            ["Shield Payouts, for sellers", "Every call pays a fresh one-time address that only the seller can find and open, so nobody can add up their earnings. Described on this page."],
+            [
+              "Shield Mode, for buyers",
+              <>
+                The skill answers without any AI model or optional third-party lookup seeing the input, and the call stays off Merx&apos;s public records.
+                See <A href="/docs/buy#private">Shield Mode</A>.
+              </>,
+            ],
+          ]}
+        />
+      </Section>
+
+      <Section id="turn-on" title="Shield Payouts: turn it on">
         <Steps
           items={[
             "In Studio, save your agent and open “Sell it on the market”.",
-            "Tick “Private sales” and sign. Your wallet signs a fixed message; your private keys are worked out from that signature in your browser and never sent anywhere.",
+            "Tick “Shield Payouts” and sign. Your wallet signs a fixed message; your private keys are worked out from that signature in your browser and never sent anywhere.",
             "Sign the listing as usual. The listing belongs to your wallet, but buyers pay one-time addresses instead of it.",
           ]}
         />
@@ -47,7 +63,7 @@ export default function PrivateSalesDocs() {
               Settle through the Merx facilitator. Its shared relayer submits the payment and announces the address, so your wallet never appears in either
               transaction. Settling with your own relayer would put your wallet in every one of them.
             </>,
-            "Your sales show up on Private sales next to any hosted ones, with the same gasless withdrawals.",
+            "Your sales show up on Shield Payouts next to any hosted ones, with the same gasless withdrawals.",
             "The secret only lets your server recompute a quote's address when the paid retry arrives. Losing it never loses funds.",
             "Each one-time address can be paid once, and private payouts have daily limits per buyer, because Merx pays the gas.",
           ]}
@@ -56,7 +72,7 @@ export default function PrivateSalesDocs() {
 
       <Section id="registry" title="Publish to the on-chain registry">
         <p>
-          On <A href="/private">Private sales</A> you can publish your meta-address in the standard{" "}
+          On <A href="/private">Shield Payouts</A> you can publish your meta-address in the standard{" "}
           <A href="https://eips.ethereum.org/EIPS/eip-6538">ERC-6538</A> registry (<Code>0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538</Code> on Robinhood
           Chain). Any wallet or app that supports it can then pay you privately knowing only your wallet address. Your wallet signs the registry&apos;s own
           entry and the Merx relayer pays the gas; the registry checks the signature itself, so nobody can publish an address you did not sign.
@@ -67,7 +83,7 @@ export default function PrivateSalesDocs() {
         <Steps
           items={[
             <>
-              Open <A href="/private">Private sales</A> with the same wallet and sign to unlock. The same wallet always gives the same keys, so nothing has to
+              Open <A href="/private">Shield Payouts</A> with the same wallet and sign to unlock. The same wallet always gives the same keys, so nothing has to
               be stored.
             </>,
             "The page lists every sale that belongs to you, with its one-time address and balance.",

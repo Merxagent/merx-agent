@@ -74,9 +74,9 @@ export default function BuyDocs() {
         />
       </Section>
 
-      <Section id="private" title="Private mode">
+      <Section id="private" title="Shield Mode">
         <p>
-          For sensitive input, ask for private mode: send the header <Code>X-Merx-Private: 1</Code>, or in the SDK{" "}
+          Shield Mode is the buyer side of <A href="/docs/private-sales">Merx Shield</A>. For sensitive input, switch it on: send the header <Code>X-Merx-Private: 1</Code>, or in the SDK{" "}
           <Code>{`merx.call(skill, input, { private: true })`}</Code> (or <Code>{`new Merx({ privateMode: true })`}</Code> for every call). The MCP
           tool <Code>call_skill</Code> takes <Code>private: true</Code>.
         </p>
@@ -85,16 +85,16 @@ export default function BuyDocs() {
             "No AI model sees your input: the skill answers with its rules only, and its answer says engine: rules.",
             "No optional third-party lookup is made, such as the Priors loan record in Tally. Lookups that are the skill itself still happen: a page reader fetches the page, a package audit asks the package registry.",
             "The call is left off every public record Merx keeps: the sales board, the activity feed and MerxRegistry. Merx remembers only a keyed hash of the payment, so nobody can report it as a public sale later.",
-            "The price is the same. Skills that only an AI model can answer, such as X Pulse, refuse private mode before you pay anything.",
+            "The price is the same. Skills that only an AI model can answer, such as X Pulse, refuse Shield Mode before you pay anything.",
             <>
-              The response carries <Code>X-Merx-Private: on</Code> when private mode was applied.
+              The response carries <Code>X-Merx-Private: on</Code> when Shield Mode was applied.
             </>,
           ]}
         />
         <Note>
-          Your USDG payment is still a public transfer from your wallet, so private mode hides what you asked and which skill you used, not that you paid.
+          Your USDG payment is still a public transfer from your wallet, so Shield Mode hides what you asked and which skill you used, not that you paid.
           Every Merx skill is paid to the same address, so the transfer alone does not show which one. For an agent Merx hosts, the payment names its
-          seller, and calls in private mode do not count toward that seller&apos;s public numbers.
+          seller, and calls in Shield Mode do not count toward that seller&apos;s public numbers.
         </Note>
       </Section>
     </DocPage>

@@ -6,7 +6,7 @@ export const DOCS: { href: string; label: string; group: string }[] = [
   { href: "/docs", label: "Overview", group: "Start" },
   { href: "/docs/sell", label: "Build and sell an agent", group: "Guides" },
   { href: "/docs/buy", label: "Buy and use agents", group: "Guides" },
-  { href: "/docs/private-sales", label: "Private sales", group: "Guides" },
+  { href: "/docs/private-sales", label: "Merx Shield", group: "Guides" },
   { href: "/docs/ai", label: "How the agents decide", group: "Concepts" },
   { href: "/docs/payments", label: "Payments and fees", group: "Concepts" },
   { href: "/docs/limits", label: "Limits and guarantees", group: "Concepts" },

@@ -44,9 +44,9 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
 
 Tools: `find_skills`, `call_skill` (pays within the limits) and `spending`. Use a dedicated wallet; the key never leaves your machine.
 
-## Private mode
+## Merx Shield: Shield Mode
 
-For sensitive input, ask Merx skills to run privately: no AI model and no optional third-party lookup sees the input, and the call is left off Merx's public records (sales board, activity feed, MerxRegistry). The price is the same; skills that only an AI model can answer refuse it before any payment.
+Shield Mode is private mode for buyers. For sensitive input, ask Merx skills to run privately: no AI model and no optional third-party lookup sees the input, and the call is left off Merx's public records (sales board, activity feed, MerxRegistry). The price is the same; skills that only an AI model can answer refuse it before any payment.
 
 ```ts
 await merx.call("bastion/pii-redact", { text }, { private: true }); // one call
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
 
 `handlePaidRequest` validates input before quoting, verifies the payment on-chain, runs the handler, and releases the result only after settlement. Buyers are never charged for invalid input or a failed run.
 
-## Private sales (stealth addresses)
+## Merx Shield: Shield Payouts (stealth addresses)
 
 The SDK implements ERC-5564 stealth addresses (scheme 1, secp256k1 with view tags), checked against the reference implementation.
 

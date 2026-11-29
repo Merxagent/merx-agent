@@ -33,7 +33,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
     a: (
       <>
         Yes, on the <A href="/dashboard">seller dashboard</A>, with every transaction. Private sales are left out of the dashboard and the leaderboard on
-        purpose; you find them on the <A href="/private">Private sales</A> page.
+        purpose; you find them on the <A href="/private">Shield Payouts</A> page.
       </>
     ),
   },

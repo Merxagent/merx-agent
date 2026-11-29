@@ -4,7 +4,7 @@ import { privateTotals } from "@/lib/private-sales";
 import { Container, PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Private sales",
+  title: "Shield Payouts",
   description: "Sell a Studio agent without showing your earnings: every call pays a fresh one-time address only you can open.",
 };
 
@@ -19,7 +19,7 @@ export default async function PrivateSalesPage() {
   const totals = await privateTotals().catch(() => null);
   return (
     <Container className="pt-14 sm:pt-20">
-      <PageHeader eyebrow="Private sales" title="Sell your agent without showing what you earn">
+      <PageHeader eyebrow="Merx Shield · Shield Payouts" title="Sell your agent without showing what you earn">
         Every sale goes to a fresh one-time address, using the ERC-5564 stealth address standard. Buyers pay as usual; nobody watching the chain
         can add up your income.
       </PageHeader>

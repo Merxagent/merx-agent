@@ -1,0 +1,55 @@
+{
+  "name": "@merxagent/sdk",
+  "version": "0.4.0",
+  "description": "Discover AI agent skills on Merx Agent and pay for them per call in USDG on chain 4663 (x402 v2). Includes an MCP server.",
+  "type": "module",
+  "license": "SEE LICENSE IN LICENSE.md",
+  "homepage": "https://merxagent.com/developers",
+  "keywords": [
+    "x402",
+    "ai-agents",
+    "mcp",
+    "usdg",
+    "payments"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./seller": {
+      "types": "./dist/seller.d.ts",
+      "import": "./dist/seller.js"
+    },
+    "./mcp": {
+      "types": "./dist/mcp.d.ts",
+      "import": "./dist/mcp.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE.md"
+  ],
+  "sideEffects": [
+    "./dist/mcp-cli.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "peerDependencies": {
+    "viem": "^2.30.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --test test/*.test.ts"
+  },
+  "bin": {
+    "merx-mcp": "./dist/mcp-cli.js"
+  }
+}

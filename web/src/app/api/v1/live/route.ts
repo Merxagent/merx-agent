@@ -1,0 +1,41 @@
+import { ROBINHOOD } from "@merx/sdk";
+import { formatEther } from "viem";
+import { aiConfig, sharedBrain } from "@/lib/live/ai";
+import { grokConfig, sharedGrok } from "@/lib/live/grok";
+import { getRuntime, liveStatus, settlementReady } from "@/lib/live/runtime";
+import { LIVE_SKILLS } from "@/lib/live/skills";
+import { SITE_URL } from "@/lib/site";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const status = liveStatus();
+  const relayer = getRuntime().facilitator.relayerAddress;
+  const settlement = await settlementReady().catch(() => ({ ready: false, relayerWei: null }));
+  const ai = aiConfig();
+  const usage = sharedBrain().budget.snapshot();
+  const grok = grokConfig();
+  const grokBrain = sharedGrok();
+  return Response.json(
+    {
+      enabled: status.enabled,
+      acceptingPayments: status.enabled && settlement.ready,
+      network: ROBINHOOD.caip2,
+      asset: { symbol: "USDG", address: ROBINHOOD.usdg.address, decimals: ROBINHOOD.usdg.decimals },
+      payTo: status.payTo,
+      settlement: { mode: status.settlement, relayer, relayerGasEth: settlement.relayerWei === null ? null : formatEther(settlement.relayerWei) },
+      facilitator: `${SITE_URL}/api/facilitator`,
+      // Hybrid skills: rules always answer; Claude adds its judgement while this is enabled and the day's calls last.
+      ai: { enabled: ai.enabled, model: ai.enabled ? ai.model : null, callsToday: usage.used, dailyLimits: usage.limits },
+      grok: {
+        enabled: grok.enabled,
+        model: grok.enabled ? grok.model : null,
+        callsToday: grokBrain.budget.snapshot().used,
+        xSearchesToday: grokBrain.searchBudget.snapshot().used,
+        dailyLimits: { calls: grok.limits, xSearches: grok.searchLimits },
+      },
+      skills: Object.values(LIVE_SKILLS).map((k) => ({ id: k.key, price: k.price, endpoint: `${SITE_URL}/api/x402/${k.key}` })),
+    },
+    { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } },
+  );
+}

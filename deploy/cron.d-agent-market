@@ -1,0 +1,2 @@
+# Agent Market: uptime samples and listing re-checks every 10 minutes.
+*/10 * * * * root /opt/agent-market/cron-health.sh >> /var/log/agent-market-cron.log 2>&1

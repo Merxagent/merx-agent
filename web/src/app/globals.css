@@ -1,0 +1,596 @@
+@import "tailwindcss";
+
+/* Dark is the default brand theme; [data-theme="light"] swaps the tokens. */
+/* Merx Agent: a technical terminal. Pitch-black ground, neutral greys, hairline rules, square corners, and one accent
+   (Merx gold) reserved for primary actions and the brand mark; ice blue marks live state. No Robinhood green, no orange. */
+@theme {
+  --color-canvas: #030303;
+  --color-surface: #0a0a0a;
+  --color-raised: #121212;
+  --color-line: #1c1c1c;
+  --color-line-strong: #2c2c2c;
+  --color-fg: #ededed;
+  --color-fg-muted: #9a9a9a;
+  --color-fg-subtle: #646464;
+  --color-signal: #ffc940;
+  --color-signal-ink: #0a0a0a;
+  --color-teal: #ffe08a;
+  --color-steel: #aab3bd;
+  --color-amber: #ff9b5c;
+  --color-danger: #f0716b;
+  --color-eth: #a7b6ff;
+  --color-ok: #8fd3ff;
+  --color-ice: #8fd3ff;
+  /* Square, instrument-panel corners everywhere; pills and dots keep rounded-full. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+}
+
+@theme inline {
+  --font-display: var(--font-inter-tight), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  --grid-line: rgb(255 255 255 / 0.035);
+  --glow: rgb(255 201 64 / 0.12);
+  /* Crystal facets of the brand mark, darkest to lightest, plus the edge line and the hollow behind the core. */
+  --facet-1: #f4f6f8;
+  --facet-2: #aab3bd;
+  --facet-3: #6b7480;
+  --facet-4: #343b45;
+  --facet-edge: rgb(255 255 255 / 0.28);
+  --facet-core: #030303;
+  --shadow-card: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --color-canvas: #f6f7f4;
+  --color-surface: #ffffff;
+  --color-raised: #eef0eb;
+  --color-line: #e2e5df;
+  --color-line-strong: #cbd0c7;
+  --color-fg: #111315;
+  --color-fg-muted: #4a5159;
+  --color-fg-subtle: #6f767e;
+  --color-signal: #a87a12;
+  --color-signal-ink: #ffffff;
+  --color-teal: #854d0e;
+  --color-steel: #59626d;
+  --color-amber: #a15c07;
+  --color-danger: #a87a12;
+  --color-eth: #4752c4;
+  --color-ok: #0369a1;
+  --color-ice: #0369a1;
+  --grid-line: rgb(17 19 21 / 0.05);
+  --glow: rgb(77 124 15 / 0.12);
+  --shadow-card: 0 1px 2px rgb(17 19 21 / 0.04), 0 12px 32px -20px rgb(17 19 21 / 0.18);
+  --facet-1: #5f6874;
+  --facet-2: #3a414b;
+  --facet-3: #20252c;
+  --facet-4: #0e1114;
+  --facet-edge: rgb(255 255 255 / 0.22);
+  --facet-core: #f6f7f4;
+  color-scheme: light;
+}
+
+html {
+  background: var(--color-canvas);
+  overflow-x: clip;
+}
+body {
+  overflow-x: clip;
+}
+
+/* Giant outlined page name behind each inner page's banner. */
+.ghost-type {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--color-fg) 11%, transparent);
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-signal);
+  color: var(--color-signal-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.bg-glow {
+  background-image: radial-gradient(60% 50% at 50% 0%, var(--glow), transparent 70%);
+}
+
+.mask-fade-b {
+  mask-image: linear-gradient(to bottom, black 20%, transparent 100%);
+}
+
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+}
+
+/* Section index on the home page, e.g. [ 03 / 08 ]: the page is read as one numbered sequence. */
+.section-index {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--color-fg-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.section-index b {
+  color: var(--color-signal);
+  font-weight: 500;
+}
+
+/* Technical-drawing caption around the brand object. */
+.fig-caption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-fg-subtle);
+  line-height: 1.6;
+}
+
+/* Thin lime-to-teal rule used once per page section, under the active index. */
+.brand-gradient {
+  background-image: linear-gradient(90deg, var(--color-signal), var(--color-teal));
+}
+
+/* The live skill tape under the hero. Content is duplicated once, so -50% loops seamlessly. */
+@keyframes tape {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.tape-track {
+  animation: tape 60s linear infinite;
+}
+.tape:hover .tape-track {
+  animation-play-state: paused;
+}
+
+/* Frosted panels that float over the hero scene. */
+.glass {
+  background: color-mix(in oklab, var(--color-surface) 55%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-fg) 10%, transparent);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* Film grain over the hero, so the dark ground reads as a material, not a flat fill. */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+}
+
+/* The giant wordmark in the hero: silver, lit from above. */
+.wordmark-hero {
+  background-image: linear-gradient(180deg, #ffffff 0%, #d9dee4 38%, #7d8692 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="light"] .wordmark-hero {
+  background-image: linear-gradient(180deg, #2a3038 0%, #0b0d10 100%);
+}
+
+/* Roman-numeral watermark behind a home-page section. */
+.watermark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--color-fg) 9%, transparent);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* The statement marquee between sections: very large words that cross the page. */
+@keyframes statement {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.statement-track {
+  animation: statement 48s linear infinite;
+}
+
+/* Orbit rings in the hero and on the agent map turn slowly; agent chips stay upright. */
+@keyframes orbit-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.orbit-turn {
+  animation: orbit-turn 120s linear infinite;
+  transform-origin: 50% 50%;
+}
+
+/* Boot sequence shown once per visit; it never hides content from people who skip it or prefer less motion. */
+@keyframes boot-line {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes boot-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.boot-line {
+  opacity: 0;
+  animation: boot-line 0.25s ease-out forwards;
+}
+.boot-screen {
+  animation: boot-out 0.45s ease-in 2.1s forwards;
+}
+[data-booted] .boot-screen {
+  display: none;
+}
+
+/* Agent console in the hero: lines print one by one, after the boot screen when it is showing. */
+.console-line {
+  opacity: 0;
+  animation: boot-line 0.2s ease-out forwards;
+  animation-delay: calc(2500ms + var(--i, 0) * 140ms);
+}
+[data-booted] .console-line {
+  animation-delay: calc(300ms + var(--i, 0) * 140ms);
+}
+/* Scroll reveal: only when JavaScript runs (html.js), so nothing is ever hidden without it. --d staggers siblings. */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms),
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms);
+}
+.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+/* The lime second line of a heading wipes in after the heading lands. */
+.js [data-reveal] .accent-wipe {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.9s cubic-bezier(0.7, 0, 0.2, 1) 0.3s;
+}
+.js [data-reveal].is-in .accent-wipe {
+  clip-path: inset(0 0 0 0);
+}
+
+/* Payment flow: the packet dwells on each of the four steps of an 8 s cycle; each step lights while it is there. */
+@keyframes flow-run {
+  0%,
+  15% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  25%,
+  40% {
+    transform: translateX(33.333%);
+  }
+  50%,
+  65% {
+    transform: translateX(66.666%);
+  }
+  75%,
+  92% {
+    transform: translateX(100%);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+.flow-run {
+  animation: flow-run 8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes flow-active {
+  0%,
+  18% {
+    background-color: var(--color-signal);
+    border-color: var(--color-signal);
+    color: var(--color-signal-ink);
+    box-shadow: 0 0 22px 2px rgb(255 201 64 / 0.35);
+  }
+  24%,
+  100% {
+    background-color: var(--color-canvas);
+    border-color: var(--color-line-strong);
+    color: var(--color-fg-subtle);
+    box-shadow: none;
+  }
+}
+.flow-step .flow-dot {
+  animation: flow-active 8s linear infinite;
+  animation-delay: calc(var(--step, 0) * 2s);
+}
+
+/* Primary button: a light sweep on hover. */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+}
+.btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+}
+.btn-shine:hover::after {
+  transform: translateX(120%);
+}
+
+/* Characters riding a turning ring turn back the other way, so they stay upright. */
+.orbit-counter {
+  animation: orbit-turn 120s linear infinite reverse;
+}
+
+/* Meet the agents: the big character bobs, the panel slides in, terminal lines type out, a bar times the cycle. */
+@keyframes agent-bob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.agent-bob {
+  animation: agent-bob 3.2s ease-in-out infinite;
+}
+@keyframes meet-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.meet-in {
+  animation: meet-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.type-line {
+  opacity: 0;
+  animation: boot-line 0.18s ease-out forwards;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+@keyframes meet-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.meet-progress {
+  transform-origin: left;
+  animation: meet-progress var(--cycle, 7s) linear;
+}
+
+/* Range sliders in the brand color. */
+.range {
+  appearance: none;
+  height: 2px;
+  background: var(--color-line-strong);
+  accent-color: var(--color-signal);
+}
+.range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  background: var(--color-signal);
+  border: 3px solid var(--color-canvas);
+  outline: 1px solid var(--color-signal);
+  cursor: pointer;
+}
+.range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  background: var(--color-signal);
+  border: 3px solid var(--color-canvas);
+  border-radius: 0;
+  cursor: pointer;
+}
+
+/* The block that is working right now in the hero run lifts slightly. */
+.hero-run-active {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.5));
+  transition: transform 0.2s ease;
+}
+
+/* The symbol on an agent block is drawn in unit space and scaled up; vector-effect is not inherited, so every
+   shape inside needs it, or grouped strokes grow eleven times thicker and cover the block. */
+.agent-sigil * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* Agent characters blink every few seconds; the antenna beacon pulses. */
+@keyframes avatar-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+.avatar-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: avatar-blink 4.6s ease-in-out infinite;
+}
+@keyframes avatar-beacon {
+  50% {
+    opacity: 0.35;
+  }
+}
+.avatar-beacon {
+  animation: avatar-beacon 1.8s ease-in-out infinite;
+}
+
+@keyframes cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.console-cursor {
+  animation: cursor-blink 1s steps(1) infinite;
+}
+
+/* Code always renders on a dark panel, in both themes. */
+.code-panel {
+  background: #0d0f12;
+  color: #d3d8de;
+  border-color: #1d2126;
+}
+.code-panel .tok-comment { color: #6b737d; font-style: italic; }
+.code-panel .tok-string { color: #ffc940; }
+.code-panel .tok-keyword { color: #a7b6ff; }
+.code-panel .tok-number { color: #f3b64c; }
+.code-panel .tok-key { color: #eceef1; }
+.code-panel .tok-muted { color: #8a929c; }
+.code-panel .tok-amber { color: #f3b64c; }
+.code-panel .tok-ok { color: #ffc940; }
+.code-panel .tok-eth { color: #a7b6ff; }
+.code-panel .tok-danger { color: #f0716b; }
+
+@keyframes feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+    background: var(--glow);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-feed-in {
+  animation: feed-in 0.5s ease-out;
+}
+
+@keyframes live-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.live-dot {
+  animation: live-dot 1.6s ease-in-out infinite;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-step-in {
+  animation: step-in 0.35s ease-out both;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* Theme toggle shows the icon for the theme you would switch to. */
+.theme-icon-moon { display: none; }
+[data-theme="light"] .theme-icon-moon { display: block; }
+[data-theme="light"] .theme-icon-sun { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .board-pulse {
+    display: none;
+  }
+  .animate-feed-in,
+  .animate-step-in,
+  .live-dot,
+  .tape-track,
+  .statement-track,
+  .orbit-turn {
+    animation: none;
+  }
+  .boot-screen {
+    display: none;
+  }
+  .console-line {
+    opacity: 1;
+    animation: none;
+  }
+  .avatar-eyes,
+  .avatar-beacon,
+  .orbit-counter,
+  .agent-bob,
+  .meet-in,
+  .meet-progress,
+  .console-cursor,
+  .flow-run,
+  .flow-step .flow-dot {
+    animation: none;
+  }
+  .type-line {
+    opacity: 1;
+    animation: none;
+  }
+  .js [data-reveal],
+  .js [data-reveal] .accent-wipe {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    transition: none;
+  }
+  .btn-shine::after {
+    display: none;
+  }
+}

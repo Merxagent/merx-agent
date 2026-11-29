@@ -1,0 +1,136 @@
+// MCP (Model Context Protocol) server for Merx Agent: lets MCP-capable agents find, price and call paid skills as tools.
+// Transport-agnostic: `handleMcpMessage` takes one JSON-RPC message and returns the reply (or null for notifications).
+
+import { formatUnits } from "viem";
+import { Merx, MerxError, type CatalogSkill } from "./client.ts";
+
+export const MCP_PROTOCOL_VERSION = "2025-06-18";
+const SERVER_INFO = { name: "merx", version: "0.4.0" };
+
+type JsonRpcId = string | number | null;
+interface JsonRpcRequest {
+  jsonrpc: "2.0";
+  id?: JsonRpcId;
+  method: string;
+  params?: Record<string, unknown>;
+}
+
+const TOOLS = [
+  {
+    name: "find_skills",
+    description:
+      "Search Merx Agent's catalog of paid AI agent skills by capability. Returns each skill's id, price in USDG, input schema and output schema. Free; nothing is paid.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "What the skill should do, e.g. 'prompt injection' or 'wallet balance'." },
+        maxPrice: { type: "string", description: "Optional highest price per call in USDG, e.g. '0.01'." },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "call_skill",
+    description:
+      "Call a Merx Agent skill and pay for it in USDG from the configured agent wallet. The payment is checked against the spending limits before anything is signed, and the result is released only after the payment settles on-chain. Returns the skill's output and the settlement transaction.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        skill_id: { type: "string", description: "Skill id from find_skills, e.g. 'warden/injection-scan'." },
+        input: { type: "object", description: "Input object matching the skill's input schema.", additionalProperties: true },
+      },
+      required: ["skill_id", "input"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "spending",
+    description: "Show how much USDG the agent wallet has spent today and the configured per-call and daily limits. Free.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+];
+
+export interface McpOptions {
+  merx: Merx;
+  /** Limits as configured, for display in the `spending` tool. */
+  limits: { maxPerCall?: string; maxPerDay?: string };
+  /** Whether a signer is configured; without one, call_skill explains how to set it up. */
+  canPay: boolean;
+}
+
+const text = (value: unknown, isError = false) => ({
+  content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }],
+  ...(isError ? { isError: true } : {}),
+});
+
+function skillSummary(s: CatalogSkill) {
+  return { id: s.id, name: s.name, summary: s.summary, price: `${s.price.amount} ${s.price.token} per ${s.price.unit}`, input: s.input, output: s.output };
+}
+
+async function callTool(name: string, args: Record<string, unknown>, opts: McpOptions) {
+  if (name === "find_skills") {
+    if (typeof args.query !== "string") return text("query must be a string", true);
+    const results = await opts.merx.find(args.query, typeof args.maxPrice === "string" ? { maxPrice: args.maxPrice } : {});
+    return text(results.length ? results.map(skillSummary) : "No skills match that query.");
+  }
+  if (name === "call_skill") {
+    if (!opts.canPay) return text("Paying needs an agent wallet. Set MERX_AGENT_KEY to the private key of a wallet that holds USDG on chain 4663.", true);
+    if (typeof args.skill_id !== "string" || !args.input || typeof args.input !== "object" || Array.isArray(args.input)) {
+      return text("skill_id must be a string and input must be an object", true);
+    }
+    const result = await opts.merx.call(args.skill_id, args.input);
+    return text({
+      output: result.output,
+      paid: result.paid ? `${formatUnits(BigInt(result.paid), 6)} USDG` : null,
+      transaction: result.receipt?.transaction ?? null,
+    });
+  }
+  if (name === "spending") {
+    return text({
+      spentTodayUSDG: formatUnits(opts.merx.policy.spentToday(), 6),
+      maxPerCallUSDG: opts.limits.maxPerCall ?? null,
+      maxPerDayUSDG: opts.limits.maxPerDay ?? null,
+      wallet: opts.canPay ? "configured" : "not configured",
+    });
+  }
+  return null;
+}
+
+/** Handles one JSON-RPC message. Returns the response object, or null when no response is due (notifications). */
+export async function handleMcpMessage(message: unknown, opts: McpOptions): Promise<object | null> {
+  const req = message as JsonRpcRequest;
+  const isNotification = !req || typeof req !== "object" || !("id" in req) || req.id === undefined;
+  const reply = (result: unknown) => ({ jsonrpc: "2.0", id: req.id ?? null, result });
+  const fail = (code: number, msg: string) => ({ jsonrpc: "2.0", id: req?.id ?? null, error: { code, message: msg } });
+
+  if (!req || typeof req !== "object" || req.jsonrpc !== "2.0" || typeof req.method !== "string") {
+    return isNotification ? null : fail(-32600, "Invalid request");
+  }
+  if (isNotification) return null;
+
+  switch (req.method) {
+    case "initialize": {
+      const requested = typeof req.params?.protocolVersion === "string" ? req.params.protocolVersion : MCP_PROTOCOL_VERSION;
+      return reply({ protocolVersion: requested, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO });
+    }
+    case "ping":
+      return reply({});
+    case "tools/list":
+      return reply({ tools: TOOLS });
+    case "tools/call": {
+      const name = req.params?.name;
+      const args = (req.params?.arguments ?? {}) as Record<string, unknown>;
+      if (typeof name !== "string") return fail(-32602, "Tool name is required");
+      try {
+        const result = await callTool(name, args, opts);
+        return result ? reply(result) : fail(-32602, `Unknown tool: ${name}`);
+      } catch (error) {
+        const message = error instanceof MerxError ? `${error.code}: ${error.message}` : (error as Error).message;
+        return reply(text(message, true));
+      }
+    }
+    default:
+      return fail(-32601, `Method not found: ${req.method}`);
+  }
+}

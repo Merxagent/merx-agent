@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+.next/
+out/
+
+# local env (contains secrets)
+.env*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tsbuildinfo
+
+# SDK build output (the packed tarball in web/public/sdk is committed)
+web/sdk/dist/
+
+# file store (DATA_DIR)
+data/
+
+# local tooling notes, not part of the project
+web/AGENTS.md
+web/CLAUDE.md
+.claude/

@@ -1,0 +1,65 @@
+# Merx Agent on Robinhood Chain. Managed by hand (not a Coolify resource); Coolify proxy (Traefik) routes it.
+# Live at https://merxagent.com. www and the old staging host (am.2-24-205-219.sslip.io) redirect there permanently.
+# DNS is at Cloudflare: A records for @ and www point at this VPS, proxy off (DNS only), so Let's Encrypt issues here.
+# Rebuild after changing NEXT_PUBLIC_* values: docker compose up -d --build
+name: agent-market
+services:
+  app:
+    build:
+      context: ./src
+      args:
+        NEXT_PUBLIC_SITE_URL: https://merxagent.com
+    image: agent-market:latest
+    container_name: agent-market
+    restart: unless-stopped
+    env_file: .env
+    user: "1000:1000"
+    read_only: true
+    tmpfs: [/tmp, "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 2g
+    volumes:
+      - ./data:/data
+    networks: [coolify]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch(\"http://127.0.0.1:3000/llms.txt\").then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      # http -> https, every host
+      - traefik.http.routers.am-http.rule=Host(`merxagent.com`) || Host(`www.merxagent.com`) || Host(`am.2-24-205-219.sslip.io`)
+      - traefik.http.routers.am-http.entrypoints=http
+      - traefik.http.routers.am-http.middlewares=am-https
+      - traefik.http.middlewares.am-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.am-https.redirectscheme.permanent=true
+      # the site
+      - traefik.http.routers.am.rule=Host(`merxagent.com`)
+      - traefik.http.routers.am.entrypoints=https
+      - traefik.http.routers.am.tls=true
+      - traefik.http.routers.am.tls.certresolver=letsencrypt
+      - traefik.http.routers.am.middlewares=am-hsts
+      - traefik.http.middlewares.am-hsts.headers.stsSeconds=31536000
+      - traefik.http.routers.am.service=am
+      # www and the old staging host: permanent redirect to the apex, path kept
+      - traefik.http.routers.am-alias.rule=Host(`www.merxagent.com`) || Host(`am.2-24-205-219.sslip.io`)
+      - traefik.http.routers.am-alias.entrypoints=https
+      - traefik.http.routers.am-alias.tls=true
+      - traefik.http.routers.am-alias.tls.certresolver=letsencrypt
+      - traefik.http.routers.am-alias.middlewares=am-apex
+      - traefik.http.middlewares.am-apex.redirectregex.regex=^https?://[^/]+/(.*)
+      - traefik.http.middlewares.am-apex.redirectregex.replacement=https://merxagent.com/$${1}
+      - traefik.http.middlewares.am-apex.redirectregex.permanent=true
+      - traefik.http.routers.am-alias.service=am
+      - traefik.http.services.am.loadbalancer.server.port=3000
+networks:
+  coolify:
+    external: true

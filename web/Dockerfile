@@ -1,0 +1,26 @@
+# ---- build: same Node version as development
+FROM node:26.13.1-slim AS build
+WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+# Tests expect the default site URL, so they run before it is overridden.
+RUN npm test
+# Inlined into client code, so it must be known at build time.
+ARG NEXT_PUBLIC_SITE_URL
+ARG NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=$NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID
+RUN npx next build
+
+# ---- run: standalone server only
+FROM node:26.13.1-slim
+WORKDIR /app
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000 DATA_DIR=/data
+COPY --from=build --chown=1000:1000 /app/.next/standalone ./
+COPY --from=build --chown=1000:1000 /app/.next/static ./.next/static
+COPY --from=build --chown=1000:1000 /app/public ./public
+USER 1000:1000
+EXPOSE 3000
+CMD ["node", "server.js"]

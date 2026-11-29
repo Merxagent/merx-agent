@@ -1,0 +1,199 @@
+"use client";
+
+import {
+  checkStealthAddress,
+  createPaymentPayload,
+  explorerTxUrl,
+  ROBINHOOD,
+  spendingPublicKey,
+  stealthKeysFromSignature,
+  stealthMetaAddress,
+  stealthPrivateKey,
+  STEALTH_KEY_MESSAGE,
+  type PaymentRequirements,
+  type StealthAnnouncement,
+  type StealthKeys,
+} from "@merxagent/sdk";
+import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { useState } from "react";
+import { formatUnits, getAddress, isAddress, parseAbi, type Address } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { useAccount, useConfig } from "wagmi";
+import { getPublicClient, signMessage } from "wagmi/actions";
+import { explorerAddressUrl } from "@/lib/chain";
+import { CopyButton } from "./copy-button";
+
+const BALANCE_ABI = parseAbi(["function balanceOf(address) view returns (uint256)"]);
+const MIN_WITHDRAW = BigInt(1_000);
+
+type Found = StealthAnnouncement & { at: number; balance: bigint; withdrawn?: string; error?: string };
+
+/** Derives the seller's stealth keys from one wallet signature. The keys stay in this tab and are never sent anywhere. */
+export function usePrivateKeys() {
+  const config = useConfig();
+  const { address } = useAccount();
+  const [keys, setKeys] = useState<StealthKeys | null>(null);
+  const [error, setError] = useState("");
+  async function unlock() {
+    if (!address) return null;
+    setError("");
+    try {
+      const signature = await signMessage(config, { account: address, message: STEALTH_KEY_MESSAGE });
+      const k = stealthKeysFromSignature(signature);
+      setKeys(k);
+      return k;
+    } catch (e) {
+      setError((e as Error).message.includes("User rejected") ? "You cancelled the signature." : (e as Error).message);
+      return null;
+    }
+  }
+  return { keys, unlock, error, metaAddress: keys ? stealthMetaAddress(keys) : null };
+}
+
+export function PrivateSales() {
+  const config = useConfig();
+  const { address } = useAccount();
+  const { openConnectModal } = useConnectModal();
+  const { keys, unlock, error, metaAddress } = usePrivateKeys();
+  const [found, setFound] = useState<Found[] | null>(null);
+  const [busy, setBusy] = useState<"" | "scan" | "withdraw">("");
+  const [note, setNote] = useState("");
+  const [destination, setDestination] = useState("");
+  const [understood, setUnderstood] = useState(false);
+
+  async function scan(k: StealthKeys) {
+    setBusy("scan");
+    setNote("");
+    try {
+      const res = await fetch("/api/private/announcements", { cache: "no-store" });
+      const { items } = (await res.json()) as { items: (StealthAnnouncement & { at: number })[] };
+      const spendPub = spendingPublicKey(k);
+      const mine = items.filter((a) => checkStealthAddress(a, k.viewingKey, spendPub));
+      const client = getPublicClient(config, { chainId: ROBINHOOD.chain.id });
+      const balances = await Promise.all(
+        mine.map((a) => client!.readContract({ address: ROBINHOOD.usdg.address, abi: BALANCE_ABI, functionName: "balanceOf", args: [a.stealthAddress] }).catch(() => BigInt(0))),
+      );
+      setFound(mine.map((a, i) => ({ ...a, balance: balances[i] })).sort((a, b) => b.at - a.at));
+    } catch {
+      setNote("Could not load your sales. Try again in a moment.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function start() {
+    if (!address) return openConnectModal?.();
+    const k = keys ?? (await unlock());
+    if (k) await scan(k);
+  }
+
+  async function withdrawAll() {
+    if (!keys || !found) return;
+    const to = (destination.trim() || address || "") as Address;
+    if (!isAddress(to)) return setNote("Enter a valid 0x address to withdraw to.");
+    setBusy("withdraw");
+    setNote("");
+    const next = [...found];
+    for (const [i, item] of next.entries()) {
+      if (item.balance < MIN_WITHDRAW || item.withdrawn) continue;
+      try {
+        const account = privateKeyToAccount(stealthPrivateKey(item, keys));
+        const requirements: PaymentRequirements = {
+          scheme: "exact",
+          network: ROBINHOOD.caip2,
+          amount: item.balance.toString(),
+          asset: ROBINHOOD.usdg.address,
+          payTo: getAddress(to),
+          maxTimeoutSeconds: 600,
+          extra: { assetTransferMethod: "eip3009", name: ROBINHOOD.usdg.name, version: ROBINHOOD.usdg.version },
+        };
+        const payload = await createPaymentPayload(account, requirements);
+        const res = await fetch("/api/private/withdraw", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ payload }) });
+        const body = await res.json().catch(() => ({}));
+        next[i] = res.ok && body.success ? { ...item, balance: BigInt(0), withdrawn: body.transaction } : { ...item, error: body.detail ?? body.errorReason ?? body.error ?? "Withdrawal failed" };
+      } catch (e) {
+        next[i] = { ...item, error: (e as Error).message };
+      }
+      setFound([...next]);
+    }
+    setBusy("");
+  }
+
+  const total = found?.reduce((n, f) => n + f.balance, BigInt(0)) ?? BigInt(0);
+  const usdg = (v: bigint) => Number(formatUnits(v, ROBINHOOD.usdg.decimals)).toLocaleString("en-US", { maximumFractionDigits: 6 });
+
+  return (
+    <div className="grid gap-6">
+      <section className="border border-line bg-surface p-5 sm:p-6">
+        <h2 className="font-display text-[20px] font-semibold tracking-[-0.02em]">Your private sales</h2>
+        <p className="mt-2 max-w-2xl text-[14px] leading-relaxed text-fg-muted">
+          Sign once with your wallet to unlock your private keys. They are worked out in this tab from the signature and never leave it, so
+          the same wallet always gets the same keys. Signing is free and moves no funds.
+        </p>
+        <button type="button" onClick={start} disabled={!!busy} className="btn-shine mt-4 h-10 bg-signal px-4 text-sm font-medium text-signal-ink disabled:opacity-60">
+          {!address ? "Connect your wallet" : busy === "scan" ? "Looking for your sales…" : keys ? "Refresh" : "Sign to unlock"}
+        </button>
+        {error && <p className="mt-3 text-[12px] text-danger">{error}</p>}
+        {metaAddress && (
+          <div className="mt-5">
+            <p className="text-[12px] text-fg-subtle">Your private receiving address (stealth meta-address). Share it instead of your wallet:</p>
+            <div className="mt-1.5 flex items-start gap-2">
+              <code className="min-w-0 flex-1 break-all border border-line bg-canvas px-3 py-2 font-mono text-[11px] text-fg-muted">{metaAddress}</code>
+              <CopyButton text={metaAddress} />
+            </div>
+          </div>
+        )}
+      </section>
+
+      {found && (
+        <section className="border border-line bg-surface p-5 sm:p-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 className="font-display text-[20px] font-semibold tracking-[-0.02em]">
+              {found.length} {found.length === 1 ? "sale" : "sales"} · {usdg(total)} USDG to withdraw
+            </h2>
+          </div>
+          {found.length === 0 ? (
+            <p className="mt-3 text-[14px] text-fg-muted">No private sales yet. Turn on private sales when you list a Studio agent, and they will show up here.</p>
+          ) : (
+            <ul className="mt-4 divide-y divide-line border border-line">
+              {found.map((f) => (
+                <li key={f.stealthAddress} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                  <a href={explorerAddressUrl(f.stealthAddress)} target="_blank" rel="noopener noreferrer" className="font-mono text-fg-muted hover:underline">
+                    {f.stealthAddress.slice(0, 8)}…{f.stealthAddress.slice(-6)}
+                  </a>
+                  <span className="text-fg-subtle">{new Date(f.at).toISOString().slice(0, 10)}</span>
+                  <span className="tabular-nums text-fg">
+                    {f.withdrawn ? (
+                      <a href={explorerTxUrl(ROBINHOOD, f.withdrawn)} target="_blank" rel="noopener noreferrer" className="text-ice hover:underline">
+                        withdrawn
+                      </a>
+                    ) : (
+                      `${usdg(f.balance)} USDG`
+                    )}
+                  </span>
+                  {f.error && <span className="w-full text-[12px] text-danger">{f.error}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {total >= MIN_WITHDRAW && (
+            <div className="mt-5 grid gap-3">
+              <label className="grid gap-1.5 text-[12px] text-fg-subtle">
+                Withdraw to (your wallet if left empty; an exchange deposit address also works)
+                <input value={destination} onChange={(e) => setDestination(e.target.value)} placeholder={address ?? "0x…"} className="h-10 border border-line bg-canvas px-3 font-mono text-[12px] text-fg" />
+              </label>
+              <label className="flex items-start gap-2 text-[12px] leading-relaxed text-fg-muted">
+                <input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} className="mt-0.5" />
+                I understand that moving every sale to one address shows publicly that they belong together. Merx pays the gas.
+              </label>
+              <button type="button" onClick={withdrawAll} disabled={!understood || !!busy} className="h-10 w-fit bg-signal px-4 text-sm font-medium text-signal-ink disabled:opacity-50">
+                {busy === "withdraw" ? "Withdrawing…" : `Withdraw ${usdg(total)} USDG`}
+              </button>
+            </div>
+          )}
+        </section>
+      )}
+      {note && <p className="text-[13px] text-danger">{note}</p>}
+    </div>
+  );
+}

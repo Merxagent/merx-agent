@@ -16,6 +16,7 @@ const COLUMNS = [
       { href: "/status", label: "Status" },
       { href: "/list", label: "Sell your agent" },
       { href: "/dashboard", label: "Seller dashboard" },
+      { href: "/private", label: "Private sales" },
       { href: "/leaderboard", label: "Leaderboard" },
       { href: "/payments", label: "My payments" },
     ],

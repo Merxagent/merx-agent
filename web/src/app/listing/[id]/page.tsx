@@ -81,9 +81,15 @@ export default async function ListingPage(props: PageProps<"/listing/[id]">) {
             <div className="flex justify-between gap-4">
               <dt className="text-fg-subtle">Paid to</dt>
               <dd className="font-mono text-[13px]">
-                <a href={explorerAddressUrl(l.payTo)} target="_blank" rel="noopener noreferrer" className="hover:text-signal">
-                  {shortHex(l.payTo)} ↗
-                </a>
+                {l.endpoint.includes("/st:eth:") ? (
+                  <a href="/private" className="font-sans hover:text-signal">
+                    a new private address per call
+                  </a>
+                ) : (
+                  <a href={explorerAddressUrl(l.payTo)} target="_blank" rel="noopener noreferrer" className="hover:text-signal">
+                    {shortHex(l.payTo)} ↗
+                  </a>
+                )}
               </dd>
             </div>
             <div className="flex justify-between gap-4">

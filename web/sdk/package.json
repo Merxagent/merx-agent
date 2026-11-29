@@ -51,5 +51,8 @@
   },
   "bin": {
     "merx-mcp": "./dist/mcp-cli.js"
+  },
+  "dependencies": {
+    "@noble/curves": "^1.9.1"
   }
 }

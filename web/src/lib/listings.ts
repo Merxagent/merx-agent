@@ -9,6 +9,7 @@ import { lookup } from "node:dns/promises";
 import { getAddress, isAddress, isHex, recoverMessageAddress, type Address, type Hex } from "viem";
 import { decodeHeader } from "../../sdk/src/encoding.ts";
 import { listingMessage, removalMessage } from "./listing-message.ts";
+import { privateEndpointMeta, privateQuote } from "./private-sales.ts";
 import { readJson, updateDoc } from "./store.ts";
 
 export const LISTINGS_DOC = "listings/index.json";
@@ -125,7 +126,7 @@ export async function checkQuote(endpoint: string, sampleInput: unknown, payTo: 
   }
   if (r.status !== 402) return { ok: false, error: `Endpoint answered ${r.status}; an unpaid request must get 402 Payment Required` };
   if (!r.paymentRequired) return { ok: false, error: "402 response has no PAYMENT-REQUIRED header" };
-  let quote: { x402Version?: number; accepts?: { scheme?: string; network?: string; asset?: string; amount?: string; payTo?: string; extra?: { assetTransferMethod?: string } }[] };
+  let quote: { x402Version?: number; accepts?: { scheme?: string; network?: string; asset?: string; amount?: string; payTo?: string; extra?: { assetTransferMethod?: string; stealth?: { nonce?: unknown } } }[] };
   try {
     quote = decodeHeader(r.paymentRequired);
   } catch {
@@ -136,7 +137,20 @@ export async function checkQuote(endpoint: string, sampleInput: unknown, payTo: 
   if (!option) return { ok: false, error: "Quote must offer the exact scheme in USDG on eip155:4663" };
   if (!option.amount || !/^\d+$/.test(option.amount) || BigInt(option.amount) <= BigInt(0)) return { ok: false, error: "Quote amount is invalid" };
   if (BigInt(option.amount) > MAX_PRICE_UNITS) return { ok: false, error: "Price per call can be at most 10 USDG" };
-  if (!option.payTo || !isAddress(option.payTo) || getAddress(option.payTo) !== payTo) return { ok: false, error: "Quote pays a different address than the one you submitted" };
+  if (!option.payTo || !isAddress(option.payTo)) return { ok: false, error: "Quote has no valid pay-to address" };
+  // A Merx private sale pays a fresh one-time address; it must be the one Merx derives for the meta-address in the URL.
+  const meta = option.extra?.stealth ? privateEndpointMeta(endpoint) : null;
+  if (meta) {
+    let expected: string | null = null;
+    try {
+      expected = privateQuote(meta, option.extra!.stealth!.nonce).stealthAddress;
+    } catch {
+      expected = null;
+    }
+    if (getAddress(option.payTo) !== expected) return { ok: false, error: "Private quote does not match its meta-address" };
+  } else if (getAddress(option.payTo) !== payTo) {
+    return { ok: false, error: "Quote pays a different address than the one you submitted" };
+  }
   return { ok: true, priceUnits: BigInt(option.amount) };
 }
 

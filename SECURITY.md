@@ -15,6 +15,7 @@ We reply within three working days, keep you updated until the issue is fixed, a
 - Payment verification and settlement: x402 quotes, EIP-3009 signature checks, the facilitator and relayer, replay or double-spend of an authorization
 - Anything that charges a buyer without delivering, or delivers without a settled payment
 - Hosted Studio agents and listings: paying the wrong wallet, editing someone else's agent or listing
+- Private sales: linking one-time addresses to a seller without their viewing key, redirecting a private payment, or withdrawing from an address you do not control
 - Server-side request forgery through the page reader, URL checks or listing re-checks
 - Leaks of keys, environment variables or stored data
 - Ways to make Warden or Bastion report a known attack as clean, or to make a skill follow instructions inside the text it analyses

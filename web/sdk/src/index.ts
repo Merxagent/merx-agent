@@ -10,3 +10,15 @@ export type { Network } from "./networks.ts";
 export { PolicyGuard } from "./policy.ts";
 export type { SpendingPolicy } from "./policy.ts";
 export * from "./types.ts";
+export {
+  checkStealthAddress,
+  generateStealthAddress,
+  parseStealthMetaAddress,
+  spendingPublicKey,
+  stealthKeysFromSignature,
+  stealthMetaAddress,
+  stealthPrivateKey,
+  STEALTH_KEY_MESSAGE,
+  STEALTH_SCHEME_ID,
+} from "./stealth.ts";
+export type { StealthAnnouncement, StealthKeys, StealthMeta } from "./stealth.ts";

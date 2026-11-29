@@ -7,11 +7,15 @@ import { useAccount, useConfig } from "wagmi";
 import { signMessage } from "wagmi/actions";
 import { listingMessage } from "@/lib/listing-message";
 import type { StudioDraft } from "@/lib/studio";
+import { stealthMetaAddress } from "@merxagent/sdk";
+import { usePrivateKeys } from "./private-sales";
 
 /**
  * Lists a saved Studio agent on the market, hosted by Merx. The connected wallet is the seller: buyers pay it
  * directly, and it signs the listing, so nobody can list an agent to someone else's address.
  */
+const stealthMeta = (keys: Parameters<typeof stealthMetaAddress>[0] | null) => (keys ? stealthMetaAddress(keys) : null);
+
 export function StudioSell({ agentId, draft, siteUrl, sample }: { agentId: string; draft: StudioDraft; siteUrl: string; sample: Record<string, string> }) {
   const config = useConfig();
   const { address } = useAccount();
@@ -19,13 +23,20 @@ export function StudioSell({ agentId, draft, siteUrl, sample }: { agentId: strin
   const [state, setState] = useState<"idle" | "working" | "done" | "error">("idle");
   const [message, setMessage] = useState("");
   const [listing, setListing] = useState<string | null>(null);
-  const endpoint = address ? `${siteUrl}/api/studio/x402/${agentId}/${address}` : null;
+  const [privately, setPrivately] = useState(false);
+  const { unlock, metaAddress } = usePrivateKeys();
+  const seller = privately ? metaAddress : address;
+  const endpoint = address && seller ? `${siteUrl}/api/studio/x402/${agentId}/${seller}` : null;
 
   async function sell() {
-    if (!address || !endpoint) return openConnectModal?.();
+    if (!address) return openConnectModal?.();
     setState("working");
     setMessage("");
     try {
+      // Private sales pay a stealth meta-address; the listing is still signed by the wallet, which owns it.
+      const meta = privately ? (metaAddress ?? stealthMeta(await unlock())) : null;
+      if (privately && !meta) throw new Error("You cancelled the signature. Nothing was listed.");
+      const endpoint = `${siteUrl}/api/studio/x402/${agentId}/${meta ?? address}`;
       const issued = new Date().toISOString();
       const fields = { agentName: draft.name, name: draft.name, endpoint, payTo: address, issued };
       const signature = await signMessage(config, { account: address, message: listingMessage(fields) });
@@ -60,6 +71,15 @@ export function StudioSell({ agentId, draft, siteUrl, sample }: { agentId: strin
         Merx hosts this agent as a paid endpoint. Buyers pay {draft.price} USDG per call straight to your wallet, and the steps run on the market&apos;s
         skills. No server, no code.
       </p>
+      <label className="mt-3 flex items-start gap-2 text-[13px] leading-relaxed text-fg-muted">
+        <input type="checkbox" checked={privately} onChange={(e) => setPrivately(e.target.checked)} className="mt-1" disabled={state === "working" || state === "done"} />
+        <span>
+          Private sales: every call pays a fresh one-time address only you can open, so nobody can add up your earnings.{" "}
+          <Link href="/private" className="underline underline-offset-2">
+            How it works
+          </Link>
+        </span>
+      </label>
       {endpoint && (
         <p className="mt-3 break-all border border-line bg-canvas px-3 py-2 font-mono text-[11px] text-fg-muted">
           POST {endpoint.replace("https://", "")}

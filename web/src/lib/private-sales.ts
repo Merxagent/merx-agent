@@ -1,0 +1,105 @@
+// Private sales: hosted Studio agents can be paid to a stealth meta-address instead of a wallet. Every quote gets its
+// own one-time address; the seller finds their payments by scanning the public announcements with their viewing key,
+// and withdraws without holding ETH because the relayer submits the signed USDG transfer.
+//
+// The one-time address of a quote is derived from MERX_STEALTH_SECRET and a nonce carried in the quote, so the paid
+// retry recomputes the same address without any stored state, and nobody can make Merx pay to an address of their own.
+
+import { generateStealthAddress, parseStealthMetaAddress, type StealthAnnouncement, type StealthMeta } from "../../sdk/src/stealth.ts";
+import { concatHex, keccak256, toHex, type Address, type Hex } from "viem";
+import { SITE_URL } from "./site.ts";
+import { readJson, updateDoc } from "./store.ts";
+
+const NONCE = /^0x[0-9a-f]{32}$/;
+const MONTH = /^\d{4}-\d{2}$/;
+const N = BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
+
+export interface PrivateQuote extends StealthAnnouncement {
+  nonce: Hex;
+}
+
+export interface StoredAnnouncement extends StealthAnnouncement {
+  at: number;
+  transaction: string;
+}
+
+function secret(): Hex | null {
+  const s = process.env.MERX_STEALTH_SECRET?.trim();
+  return s && /^0x[0-9a-fA-F]{64}$/.test(s) ? (s as Hex) : null;
+}
+
+export const privateSalesEnabled = () => secret() !== null;
+
+/** Parses the seller part of a hosted endpoint path when it is a stealth meta-address. */
+export function metaFromPath(segment: string): StealthMeta | null {
+  return parseStealthMetaAddress(decodeURIComponent(segment));
+}
+
+/** The meta-address of a Merx-hosted private endpoint (…/api/studio/x402/{id}/st:eth:0x…), or null for any other URL. */
+export function privateEndpointMeta(endpoint: string): StealthMeta | null {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return null;
+  }
+  if (url.origin !== new URL(SITE_URL).origin) return null;
+  const m = url.pathname.match(/^\/api\/studio\/x402\/[a-z0-9]{10}\/([^/]+)$/);
+  return m ? metaFromPath(m[1]) : null;
+}
+
+export const metaKey = (meta: StealthMeta) => `${meta.spendingPublicKey}${meta.viewingPublicKey.slice(2)}`;
+
+/** The one-time payment address for a quote. A missing or malformed nonce starts a new quote. */
+export function privateQuote(meta: StealthMeta, nonce?: unknown): PrivateQuote {
+  const key = secret();
+  if (!key) throw new Error("Private sales are not configured");
+  const n = typeof nonce === "string" && NONCE.test(nonce) ? (nonce as Hex) : toHex(crypto.getRandomValues(new Uint8Array(16)));
+  let scalar = BigInt(keccak256(concatHex([key, metaKey(meta) as Hex, n]))) % N;
+  if (scalar === BigInt(0)) scalar = BigInt(1);
+  const ephemeral = `0x${scalar.toString(16).padStart(64, "0")}` as Hex;
+  return { ...generateStealthAddress(meta, ephemeral), nonce: n };
+}
+
+const monthOf = (at: number) => new Date(at).toISOString().slice(0, 7);
+const monthDoc = (month: string) => `private/announcements/${month}.json`;
+const INDEX_DOC = "private/index.json";
+
+/**
+ * Records a private payment address. It is written before settlement, so a payment can never land on an address the
+ * seller has no announcement for; the transaction is filled in once settled. Announcements are public by design:
+ * only the seller's viewing key links them to the seller.
+ */
+export async function announce(a: StealthAnnouncement, transaction = "", at = Date.now()) {
+  const address = a.stealthAddress.toLowerCase();
+  const index = await readJson<Record<string, string>>(INDEX_DOC, {});
+  const month = index[address] ?? monthOf(at);
+  await updateDoc<{ items: StoredAnnouncement[] }>(monthDoc(month), { items: [] }, (doc) => {
+    const existing = doc.items.find((x) => x.stealthAddress.toLowerCase() === address);
+    if (existing) {
+      if (!transaction || existing.transaction) return null;
+      existing.transaction = transaction;
+      return doc;
+    }
+    doc.items.push({ stealthAddress: a.stealthAddress, ephemeralPublicKey: a.ephemeralPublicKey, viewTag: a.viewTag, at, transaction });
+    return doc;
+  });
+  if (!index[address]) await updateDoc<Record<string, string>>(INDEX_DOC, {}, (i) => (i[address] ? null : { ...i, [address]: month }));
+}
+
+/** Announcements from a month onwards (default: the last twelve months), oldest first. */
+export async function listAnnouncements(from?: string, now = Date.now()): Promise<StoredAnnouncement[]> {
+  const start = from && MONTH.test(from) ? from : monthOf(now - 365 * 86_400_000);
+  const months: string[] = [];
+  for (let d = new Date(`${start}-01T00:00:00Z`); monthOf(d.getTime()) <= monthOf(now) && months.length < 36; d.setUTCMonth(d.getUTCMonth() + 1)) {
+    months.push(monthOf(d.getTime()));
+  }
+  const docs = await Promise.all(months.map((m) => readJson<{ items: StoredAnnouncement[] }>(monthDoc(m), { items: [] })));
+  return docs.flatMap((d) => d.items);
+}
+
+/** Whether an address is one of the one-time addresses Merx announced. Only those can withdraw through the relayer. */
+export async function isAnnounced(address: Address): Promise<boolean> {
+  const index = await readJson<Record<string, string>>(INDEX_DOC, {});
+  return !!index[address.toLowerCase()];
+}

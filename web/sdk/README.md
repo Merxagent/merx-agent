@@ -76,6 +76,24 @@ export async function POST(request: Request) {
 
 `handlePaidRequest` validates input before quoting, verifies the payment on-chain, runs the handler, and releases the result only after settlement. Buyers are never charged for invalid input or a failed run.
 
+## Private sales (stealth addresses)
+
+The SDK implements ERC-5564 stealth addresses (scheme 1, secp256k1 with view tags), checked against the reference implementation.
+
+```ts
+import { stealthKeysFromSignature, stealthMetaAddress, checkStealthAddress, spendingPublicKey, stealthPrivateKey, STEALTH_KEY_MESSAGE } from "@merxagent/sdk";
+
+const keys = stealthKeysFromSignature(await wallet.signMessage({ message: STEALTH_KEY_MESSAGE }));
+const meta = stealthMetaAddress(keys); // share this instead of a wallet address
+
+// Find your payments in the public announcements, then sign withdrawals with the one-time key.
+const { items } = await (await fetch("https://merxagent.com/api/private/announcements")).json();
+const mine = items.filter((a) => checkStealthAddress(a, keys.viewingKey, spendingPublicKey(keys)));
+const oneTimeKey = stealthPrivateKey(mine[0], keys);
+```
+
+Withdrawals are gasless: sign a USDG transfer with the one-time key and POST it to `/api/private/withdraw`. See [merxagent.com/private](https://merxagent.com/private).
+
 ## Responsibility
 
 You are responsible for every payment you or your agent signs, and for every skill you sell. See the [terms of use](https://merxagent.com/terms).

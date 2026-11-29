@@ -21,6 +21,8 @@ export interface PaidSkill<I, O> {
   handler(input: I): Promise<O>;
   maxTimeoutSeconds?: number;
   maxBodyBytes?: number;
+  /** Extra fields for the quote's `extra`, such as stealth payment details. Never overrides the token's name and version. */
+  extra?: Record<string, unknown>;
 }
 
 export const CORS_HEADERS: Record<string, string> = {
@@ -35,6 +37,7 @@ export interface QuoteParams {
   payTo: Address;
   network: Network;
   maxTimeoutSeconds?: number;
+  extra?: Record<string, unknown>;
 }
 
 export function buildRequirements(skill: QuoteParams): PaymentRequirements {
@@ -47,7 +50,7 @@ export function buildRequirements(skill: QuoteParams): PaymentRequirements {
     asset: skill.network.usdg.address,
     payTo: getAddress(skill.payTo),
     maxTimeoutSeconds: skill.maxTimeoutSeconds ?? 120,
-    extra: { assetTransferMethod: "eip3009", name: skill.network.usdg.name, version: skill.network.usdg.version },
+    extra: { ...skill.extra, assetTransferMethod: "eip3009", name: skill.network.usdg.name, version: skill.network.usdg.version },
   };
 }
 
@@ -88,7 +91,7 @@ export async function handlePaidRequest<I, O>(request: Request, skill: PaidSkill
   let requirements: PaymentRequirements;
   try {
     const price = typeof skill.price === "function" ? skill.price(input.value) : skill.price;
-    requirements = buildRequirements({ price, payTo: skill.payTo, network: skill.network, maxTimeoutSeconds: skill.maxTimeoutSeconds });
+    requirements = buildRequirements({ price, payTo: skill.payTo, network: skill.network, maxTimeoutSeconds: skill.maxTimeoutSeconds, extra: skill.extra });
   } catch {
     return json(500, { error: "pricing_failed", detail: "The seller could not price this request. You were not charged." });
   }

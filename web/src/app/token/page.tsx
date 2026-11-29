@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContractAddress } from "@/components/contract-address";
 import { Container, PageHeader } from "@/components/ui";
-import { aiAllowance, MERX_TERMS, SELLER_TIERS } from "@/lib/merx-terms";
+import { aiAllowance, compactTokens, MERX_TERMS, SELLER_TIERS } from "@/lib/merx-terms";
 import { CONTRACT_ADDRESS, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -19,12 +19,12 @@ const TOTAL_SUPPLY = fmt(1_000_000_000);
 const BENEFITS = [
   {
     who: "Buyers",
-    title: `${DISCOUNT}% off every skill`,
-    body: `Pay for any skill on the market with $${TOKEN_SYMBOL} instead of USDG and pay ${DISCOUNT}% less. Every call made this way uses the token, not just holds it.`,
+    title: `${DISCOUNT}% off Merx skills`,
+    body: `Pay for the skills Merx runs itself (its nine house agents) with $${TOKEN_SYMBOL} instead of USDG and pay ${DISCOUNT}% less. Sellers of other agents keep being paid in USDG.`,
   },
   {
     who: "Holders",
-    title: `${AI_PER_STEP} free AI calls a day per ${fmt(AI_STEP / 1_000_000)}M held`,
+    title: `${AI_PER_STEP} free AI calls a day per ${compactTokens(AI_STEP)} held`,
     body: `For every ${fmt(AI_STEP)} $${TOKEN_SYMBOL} you hold, you get ${AI_PER_STEP} free calls a day that use Claude, Grok and live X search, up to ${AI_MAX} a day. This comes on top of the three free calls everyone gets.`,
   },
   {
@@ -34,7 +34,7 @@ const BENEFITS = [
   },
 ];
 
-const AI_TABLE = [5_000_000, 10_000_000, 25_000_000, 50_000_000].map((held) => [fmt(held), `${aiAllowance(held)} calls a day`]);
+const AI_TABLE = [1, 2, 5, 10].map((steps) => AI_STEP * steps).map((held) => [fmt(held), `${aiAllowance(held)} calls a day`]);
 
 const STAKE_TIERS = SELLER_TIERS.map((t) => ({ tier: t.label, stake: t.minHeld ? fmt(t.minHeld) : "–", perks: t.perks }));
 
@@ -107,7 +107,7 @@ export default function TokenPage() {
         <h2 className="font-display text-[26px] font-semibold tracking-[-0.02em]">What holding ${TOKEN_SYMBOL} gives you</h2>
         <p className="mt-2 text-[14px] text-fg-subtle">
           {CONTRACT_ADDRESS
-            ? `Free AI calls and seller tiers are live. The ${DISCOUNT}% discount switches on once $${TOKEN_SYMBOL} has a liquidity pool that can price it.`
+            ? `Free AI calls and seller tiers are live. The ${DISCOUNT}% discount switches on once the $${TOKEN_SYMBOL}/ETH liquidity pool is open, so calls can be priced in $${TOKEN_SYMBOL}.`
             : "These terms apply from launch. They switch on once the token contract is live."}
         </p>
         <div className="mt-6 grid gap-px border border-line bg-line md:grid-cols-3">

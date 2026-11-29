@@ -21,3 +21,6 @@ data/
 web/AGENTS.md
 web/CLAUDE.md
 .claude/
+
+# screenshots from local checks
+shot-*.png

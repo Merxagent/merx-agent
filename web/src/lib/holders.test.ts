@@ -2,29 +2,35 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { privateKeyToAccount } from "viem/accounts";
 import { DailyCounter, merxHeld, verifyHolderPass, type BalanceReader } from "./holders.ts";
-import { aiAllowance, holderPassMessage, sellerTier, utcDay } from "./merx-terms.ts";
+import { aiAllowance, compactTokens, holderPassMessage, sellerTier, utcDay } from "./merx-terms.ts";
 
 const wallet = privateKeyToAccount(`0x${"42".repeat(32)}`);
 const TOKEN = "0x00000000000000000000000000000000000000aa";
 const reader = (whole: bigint, decimals = 18): BalanceReader => async () => ({ balance: whole * BigInt(10) ** BigInt(decimals), decimals });
 
 describe("MERX terms", () => {
-  it("gives 3 free AI calls a day per 5 million held, up to 30", () => {
+  it("gives 3 free AI calls a day per 500K held, up to 30", () => {
     assert.equal(aiAllowance(0), 0);
-    assert.equal(aiAllowance(4_999_999), 0);
-    assert.equal(aiAllowance(5_000_000), 3);
-    assert.equal(aiAllowance(12_000_000), 6);
-    assert.equal(aiAllowance(50_000_000), 30);
+    assert.equal(aiAllowance(499_999), 0);
+    assert.equal(aiAllowance(500_000), 3);
+    assert.equal(aiAllowance(1_200_000), 6);
+    assert.equal(aiAllowance(5_000_000), 30);
     assert.equal(aiAllowance(900_000_000), 30);
   });
 
   it("puts sellers on tiers by what their wallet holds", () => {
     assert.equal(sellerTier(0).id, "none");
-    assert.equal(sellerTier(9_999_999).hostedPerDay, 500);
-    assert.equal(sellerTier(10_000_000).id, "holder");
-    assert.equal(sellerTier(10_000_000).hostedPerDay, 1_000);
-    assert.equal(sellerTier(50_000_000).id, "pro");
-    assert.equal(sellerTier(50_000_000).hostedPerDay, 3_000);
+    assert.equal(sellerTier(999_999).hostedPerDay, 500);
+    assert.equal(sellerTier(1_000_000).id, "holder");
+    assert.equal(sellerTier(1_000_000).hostedPerDay, 1_000);
+    assert.equal(sellerTier(5_000_000).id, "pro");
+    assert.equal(sellerTier(5_000_000).hostedPerDay, 3_000);
+  });
+
+  it("writes token amounts compactly", () => {
+    assert.equal(compactTokens(500_000), "500K");
+    assert.equal(compactTokens(5_000_000), "5M");
+    assert.equal(compactTokens(2_500_000), "2.5M");
   });
 });
 

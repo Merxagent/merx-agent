@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { aiConfig } from "@/lib/live/ai";
 import { grokConfig } from "@/lib/live/grok";
 import { TRIAL_CALLS_PER_DAY, TRIAL_MAX_BLOCKS, TRIAL_MAX_TEXT } from "@/lib/live/trial";
-import { MERX_TERMS } from "@/lib/merx-terms";
+import { compactTokens, MERX_TERMS } from "@/lib/merx-terms";
 import { STUDIO_RUNS_PER_DAY } from "@/lib/studio-server";
 import { A, Bullets, DocPage, Facts, Section } from "../docs-ui";
 
@@ -40,7 +40,7 @@ export default function LimitsDocs() {
             ["Saving Studio agents", "10 a day per visitor"],
             [
               "MERX holders",
-              `${MERX_TERMS.aiPerStep} extra free AI calls a day per ${(MERX_TERMS.aiStep / 1_000_000).toLocaleString("en-US")}M held, up to ${MERX_TERMS.aiMax}; one wallet signature a day`,
+              `${MERX_TERMS.aiPerStep} extra free AI calls a day per ${compactTokens(MERX_TERMS.aiStep)} held, up to ${MERX_TERMS.aiMax}; one wallet signature a day`,
             ],
           ]}
         />

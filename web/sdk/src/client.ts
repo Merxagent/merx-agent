@@ -5,6 +5,7 @@ import { networkByKey, type Network } from "./networks.ts";
 import { PolicyGuard, type SpendingPolicy } from "./policy.ts";
 import type { PaymentRequired, PaymentRequirements, SettleResponse } from "./types.ts";
 import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, X402_VERSION } from "./types.ts";
+import { trimTrailingSlashes } from "./url.ts";
 
 export const DEFAULT_BASE_URL = "https://merxagent.com";
 
@@ -112,7 +113,7 @@ export class Merx {
     this.network = networkByKey(options.network ?? "robinhood");
     this.signer = options.signer;
     this.policy = new PolicyGuard(options.policy, this.network.usdg.decimals);
-    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+    this.baseUrl = trimTrailingSlashes(options.baseUrl ?? DEFAULT_BASE_URL);
     this.fetchImpl = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
     this.onPayment = options.onPayment;
     this.onBudgetAlert = options.onBudgetAlert;

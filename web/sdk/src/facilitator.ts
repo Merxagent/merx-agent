@@ -12,6 +12,7 @@ import type {
   X402ErrorCode,
 } from "./types.ts";
 import { X402_VERSION } from "./types.ts";
+import { trimTrailingSlashes } from "./url.ts";
 
 export const EIP3009_ABI = parseAbi([
   "function balanceOf(address account) view returns (uint256)",
@@ -147,7 +148,7 @@ export class HttpFacilitator implements Facilitator {
   private readonly headers: Record<string, string>;
 
   constructor(baseUrl: string, options: RemoteFacilitatorOptions = {}) {
-    this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.baseUrl = trimTrailingSlashes(baseUrl);
     this.fetchImpl = options.fetch ?? fetch;
     this.timeoutMs = options.timeoutMs ?? 30_000;
     this.headers = options.headers ?? {};

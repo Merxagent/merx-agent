@@ -1,0 +1,68 @@
+rules 2e878a8 2025-06-02 semgrep 1.186.0
+               
+               
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 2 files tracked by git with 57 Code rules:
+  Scanning 2 files with 57 solidity rules.
+                   
+                   
+┌─────────────────┐
+│ 4 Code Findings │
+└─────────────────┘
+                        
+    src/MerxRegistry.sol
+     ❱ tmp.rules.solidity.performance.non-payable-constructor
+          ❰❰ Blocking ❱❱
+          Consider making costructor payable to save gas.
+                                                         
+           27┆ constructor(address owner_, address recorder_) {
+           28┆     owner = owner_;
+           29┆     emit OwnershipTransferred(address(0), owner_);
+           30┆     isRecorder[recorder_] = true;
+           31┆     emit RecorderSet(recorder_, true);
+           32┆ }
+   
+     ❱ tmp.rules.solidity.performance.unnecessary-checked-arithmetic-in-loop
+          ❰❰ Blocking ❱❱
+          A lot of times there is no risk that the loop counter can overflow.  Using Solidity's unchecked
+          block saves the overflow checks.                                                               
+                                                                                                         
+           72┆ for (uint256 i; i < n; ++i) {
+                        
+    src/MerxSplitter.sol
+     ❱ tmp.rules.solidity.performance.non-payable-constructor
+          ❰❰ Blocking ❱❱
+          Consider making costructor payable to save gas.
+                                                         
+           49┆ constructor(IUSDG token_, address owner_, address treasury_, address operator_) {
+           50┆     if (address(token_) == address(0) || owner_ == address(0) || treasury_ == address(0) ||
+               operator_ == address(0)) revert ZeroAddress();                                             
+           51┆     token = token_;
+           52┆     owner = owner_;
+           53┆     treasury = treasury_;
+           54┆     isOperator[operator_] = true;
+           55┆     emit OwnershipTransferred(address(0), owner_);
+           56┆     emit TreasurySet(treasury_);
+           57┆     emit OperatorSet(operator_, true);
+           58┆ }
+   
+     ❱ tmp.rules.solidity.security.basic-arithmetic-underflow
+          ❰❰ Blocking ❱❱
+          Possible arithmetic underflow
+                                       
+           91┆ uint256 sellerAmount = value - fee;
+
+                
+                
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 4 (4 blocking)
+ • Rules run: 57
+ • Targets scanned: 2
+ • Parsed lines: ~100.0%
+ • No ignore information available
+Ran 57 rules on 2 files: 4 findings.

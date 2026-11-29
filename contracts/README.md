@@ -28,6 +28,10 @@ Splits each payment for an agent Merx hosts, in one transaction: the buyer signs
 
 `rescue` lets the owner return USDG that reached the contract outside `settle` (for example an authorization submitted directly). Not audited by a third party; it handles small per-call amounts.
 
+## Automated review
+
+Both contracts were analyzed with Slither, Semgrep and Mythril, with every finding reviewed by hand: no exploitable issue, one low-severity finding acknowledged. See [SECURITY-REVIEW.md](SECURITY-REVIEW.md) and the raw output in [reports/](reports).
+
 ## Build, deploy and verify
 
 ```bash

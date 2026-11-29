@@ -1,0 +1,38 @@
+slither 0.11.6, solc Version: 0.8.26+commit.8a97fa7a.Linux.g++
+INFO:Detectors:
+Detector: missing-zero-check
+MerxRegistry.constructor(address,address).owner_ (src/MerxRegistry.sol#27) lacks a zero-check on :
+		- owner = owner_ (src/MerxRegistry.sol#28)
+MerxRegistry.transferOwnership(address).newOwner (src/MerxRegistry.sol#49) lacks a zero-check on :
+		- owner = newOwner (src/MerxRegistry.sol#51)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation
+INFO:Detectors:
+Detector: reentrancy-balance
+Reentrancy in MerxSplitter.settle(address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32,address,uint256) (src/MerxSplitter.sol#72-95):
+	External call allowing reentrancy:
+	- token.transferWithAuthorization(from,address(this),value,validAfter,validBefore,nonce,v,r,s) (src/MerxSplitter.sol#88)
+	Balance read before the call:
+	- before = token.balanceOf(address(this)) (src/MerxSplitter.sol#87)
+	Possible stale balance used after the call in a condition:
+	- token.balanceOf(address(this)) - before != value (src/MerxSplitter.sol#89)
+		- stale variable `before`
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities
+INFO:Detectors:
+Detector: reentrancy-events
+Reentrancy in MerxSplitter.rescue(address,uint256) (src/MerxSplitter.sol#115-118):
+	External calls:
+	- _send(to,amount) (src/MerxSplitter.sol#116)
+		- ! token.transfer(to,amount) (src/MerxSplitter.sol#121)
+	Event emitted after the call(s):
+	- Rescued(to,amount) (src/MerxSplitter.sol#117)
+Reentrancy in MerxSplitter.settle(address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32,address,uint256) (src/MerxSplitter.sol#72-95):
+	External calls:
+	- token.transferWithAuthorization(from,address(this),value,validAfter,validBefore,nonce,v,r,s) (src/MerxSplitter.sol#88)
+	- _send(seller,sellerAmount) (src/MerxSplitter.sol#92)
+		- ! token.transfer(to,amount) (src/MerxSplitter.sol#121)
+	- _send(treasury,fee) (src/MerxSplitter.sol#93)
+		- ! token.transfer(to,amount) (src/MerxSplitter.sol#121)
+	Event emitted after the call(s):
+	- Split(from,seller,nonce,sellerAmount,fee) (src/MerxSplitter.sol#94)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-4
+INFO:Slither:src/ analyzed (3 contracts with 102 detectors), 5 result(s) found

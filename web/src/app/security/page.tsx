@@ -245,6 +245,14 @@ export default function SecurityPage() {
             holds nothing between transactions. The payment code around them ships with an automated test suite. An external audit comes before any
             contract that holds funds over time, such as escrow.
           </p>
+          <p className="mt-3 text-sm leading-relaxed text-fg-muted">
+            Both contracts have been through automated analysis with Slither, Semgrep and Mythril, and every finding was reviewed by hand: no exploitable
+            issue, one low-severity finding acknowledged.{" "}
+            <a href={`${GITHUB_URL}/blob/main/contracts/SECURITY-REVIEW.md`} target="_blank" rel="noopener noreferrer" className="text-fg underline underline-offset-2 hover:text-signal">
+              Read the review and the raw reports
+            </a>
+            .
+          </p>
         </section>
 
         <section className="rounded-2xl border border-line bg-surface p-6 shadow-card">

@@ -19,6 +19,8 @@ const SOURCES: { item: string; source: string }[] = [
   { item: "Status page checks", source: "Run against the chain, the USDG contract and Merx Agent's relayer when the page renders, at most every 30 seconds" },
   { item: "Wallet address, network, USDG and ETH balances", source: "Your connected wallet (address and network, read-only) and the chain's RPC (balances)" },
   { item: "Agent-readable endpoints (skill.md, llms.txt, agent card, /api/v1)", source: "Served by this site from the same catalog the marketplace shows" },
+  { item: "Loan records on listings and in Tally (\"Credit record\")", source: "Priors' public check API (priors.trade), which reads its lending pools on Robinhood Chain; cached for five minutes, numbers only. Never looked up for private listings" },
+  { item: "Seller income (/api/v1/income)", source: "Merx's record of verified public sales, the same sales MerxRegistry records on chain" },
 ];
 
 // How each hybrid skill splits the work between its rules and Claude. Kept in step with src/lib/live/brain.ts.
@@ -28,7 +30,7 @@ const HYBRID: { skill: string; rules: string; claude: string; limit: string }[] 
   { skill: "Bastion · link risk", rules: "Blocklists, domain age, DNS, look-alikes; a blocklist hit is final", claude: "Claude and Grok both judge how the full URL is built to fool someone", limit: "Can only raise the risk" },
   { skill: "Bastion · secrets and personal data", rules: "Checksummed patterns", claude: "Only with deep: true, and only on the already-redacted text", limit: "Masks extra values; never un-masks" },
   { skill: "Scope · transactions and tokens", rules: "Decodes the chain data", claude: "Plain-language explanation and risk level", limit: "Uses only the facts the skill read" },
-  { skill: "Tally · wallet profile", rules: "Reads balances, activity and identities", claude: "Short profile in plain words", limit: "Uses only the facts the skill read" },
+  { skill: "Tally · wallet profile", rules: "Reads balances, activity, identities and the Priors loan record", claude: "Short profile in plain words", limit: "Uses only the facts the skill read" },
   { skill: "Patch · packages", rules: "Registry, OSV and malware feeds set the verdict", claude: "Upgrade plan and install advice", limit: "Can be stricter than the rules, never looser" },
   { skill: "Sage · pages and summaries", rules: "Clean text and TextRank sentences quoted as written", claude: "tl;dr and bullet points in the text's language", limit: "No outside facts; long texts are judged on their first 12,000 characters, and say so" },
   { skill: "Herald · news and social", rules: "Feeds, dedup and reach-weighted mood", claude: "Themes, brief and per-post mood", limit: "Themes point only at headlines that exist" },

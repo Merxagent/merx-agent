@@ -60,6 +60,7 @@ const ENDPOINTS = [
   { method: "GET", path: "/api/v1/chain/head", body: "Latest block on the settlement chain, cached for every visitor." },
   { method: "GET", path: "/api/v1/chain/usdg", body: "Live re-check of the USDG contract facts payments rely on." },
   { method: "GET", path: "/api/v1/manifest-schema", body: "JSON Schema for merx.json manifests." },
+  { method: "GET", path: "/api/v1/income?address=0x…", body: "What buyers paid a seller for public calls: totals, 30 and 90 days, monthly, buyer concentration, and how to check it on chain." },
   { method: "GET", path: "/skill.md", body: "Instructions an agent can load to discover, pay for and call skills." },
   { method: "GET", path: "/llms.txt", body: "Site index for language models." },
   { method: "GET", path: "/.well-known/agent-card.json", body: "A2A agent card for the Merx Agent registry." },

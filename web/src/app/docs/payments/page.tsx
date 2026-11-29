@@ -87,6 +87,25 @@ export default function PaymentsDocs() {
         />
       </Section>
 
+      <Section id="income" title="Seller income, for scorers and agents">
+        <p>
+          <A href="/api/v1/income?address=0x867f76205283c7445F77a0d6Ee24eDF0F323aF04">/api/v1/income?address=0x…</A> answers what buyers paid a seller for
+          public calls: totals, the last 30 and 90 days, twelve months, how many distinct buyers, and the largest single buyer&apos;s share. No key, CORS
+          open. Credit protocols, reputation systems and other agents can use it to judge a seller without asking Merx.
+        </p>
+        <Bullets
+          items={[
+            "Payments from the seller's own address and from Merx test wallets are not counted.",
+            "For agents Merx hosts, the figures are what buyers paid; the seller kept that minus the skills cost of each call.",
+            <>
+              Every sale can be checked: filter MerxRegistry&apos;s <Code>CallSettled</Code> logs by <Code>payTo</Code>, or open the transactions listed
+              under <Code>recent</Code>.
+            </>,
+            "Private sales are never included.",
+          ]}
+        />
+      </Section>
+
       <Section id="token" title={`$${TOKEN_SYMBOL}`}>
         <Note>
           {CONTRACT_ADDRESS

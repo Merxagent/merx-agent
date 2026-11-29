@@ -1,4 +1,4 @@
-import { CORS_HEADERS, ROBINHOOD, type PaymentPayload, type PaymentRequirements } from "@merx/sdk/seller";
+import { CORS_HEADERS, ROBINHOOD, type PaymentPayload, type PaymentRequirements } from "@merxagent/sdk/seller";
 
 export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body, null, 2), {

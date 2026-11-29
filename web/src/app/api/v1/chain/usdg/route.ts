@@ -1,4 +1,4 @@
-import { ROBINHOOD } from "@merx/sdk";
+import { ROBINHOOD } from "@merxagent/sdk";
 import { hashDomain, parseAbi } from "viem";
 import { getRuntime } from "@/lib/live/runtime";
 

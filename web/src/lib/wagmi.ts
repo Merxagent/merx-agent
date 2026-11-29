@@ -1,6 +1,6 @@
 // Wallet connection config (wagmi + RainbowKit). Chain 4663 is the only chain Merx Agent pays on.
 
-import { ROBINHOOD } from "@merx/sdk";
+import { ROBINHOOD } from "@merxagent/sdk";
 import { connectorsForWallets, type WalletList } from "@rainbow-me/rainbowkit";
 import * as wallets from "@rainbow-me/rainbowkit/wallets";
 import { createConfig, fallback, http } from "wagmi";

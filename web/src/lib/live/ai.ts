@@ -47,7 +47,8 @@ export const DEFAULT_MODEL = "claude-opus-5-5";
 export const modelLabel = (model: string) =>
   model.replace(/^claude-([a-z]+)-(\d+)(?:-(\d+))?$/, (_m, family: string, major: string, minor?: string) => `Claude ${family[0].toUpperCase()}${family.slice(1)} ${major}${minor ? `.${minor}` : ""}`);
 
-const num = (v: string | undefined, fallback: number) => {
+/** A whole, non-negative count from an environment variable, or the fallback. */
+export const envCount = (v: string | undefined, fallback: number) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
 };
@@ -60,9 +61,9 @@ export function aiConfig() {
     model: process.env.MERX_AI_MODEL?.trim() || DEFAULT_MODEL,
     effort: (effort === "medium" || effort === "high" ? effort : "low") as "low" | "medium" | "high",
     limits: {
-      paid: num(process.env.MERX_AI_DAILY_CALLS, 300),
-      trial: num(process.env.MERX_AI_TRIAL_DAILY_CALLS, 60),
-      eval: num(process.env.MERX_AI_EVAL_DAILY_CALLS, 500),
+      paid: envCount(process.env.MERX_AI_DAILY_CALLS, 300),
+      trial: envCount(process.env.MERX_AI_TRIAL_DAILY_CALLS, 60),
+      eval: envCount(process.env.MERX_AI_EVAL_DAILY_CALLS, 500),
     } as TierCounts,
   };
 }

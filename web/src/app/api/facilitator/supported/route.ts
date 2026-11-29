@@ -1,4 +1,4 @@
-import { ROBINHOOD } from "@merx/sdk/seller";
+import { ROBINHOOD } from "@merxagent/sdk/seller";
 import { getRuntime } from "@/lib/live/runtime";
 import { json, preflight } from "../shared";
 

@@ -21,8 +21,8 @@
     ],
     "paths": {
       "@/*": ["./src/*"],
-      "@merx/sdk": ["./sdk/src/index.ts"],
-      "@merx/sdk/seller": ["./sdk/src/seller.ts"]
+      "@merxagent/sdk": ["./sdk/src/index.ts"],
+      "@merxagent/sdk/seller": ["./sdk/src/seller.ts"]
     }
   },
   "include": [

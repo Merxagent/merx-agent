@@ -1,4 +1,4 @@
-import { ROBINHOOD } from "@merx/sdk";
+import { ROBINHOOD } from "@merxagent/sdk";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatEther, hashDomain, parseAbi } from "viem";

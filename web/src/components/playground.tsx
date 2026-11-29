@@ -14,7 +14,7 @@ import {
   type PaymentRequired,
   type SettleResponse,
   type TypedDataSigner,
-} from "@merx/sdk";
+} from "@merxagent/sdk";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";

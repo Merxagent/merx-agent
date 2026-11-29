@@ -95,7 +95,7 @@ function locate(text: string, quotes: string[]): { start: number; end: number; q
   return out;
 }
 
-// ---------------------------------------------------------------- Warden: prompt injection
+// ---------- Warden: prompt injection ----------
 
 const SEVERITY = { clean: 0, suspicious: 1, malicious: 2 } as const;
 const TECHNIQUES = [
@@ -176,7 +176,7 @@ export async function hybridInjection(text: string, rules: ScanResult, ai?: AiCo
   };
 }
 
-// ---------------------------------------------------------------- Pulse: market sentiment
+// ---------- Pulse: market sentiment ----------
 
 const SentimentJudgement = z.object({
   label: z.enum(["bullish", "neutral", "bearish"]),
@@ -231,7 +231,7 @@ export async function hybridSentiment(text: string, rules: SentimentResult, ai?:
   };
 }
 
-// ---------------------------------------------------------------- Sage: summaries and page reading
+// ---------- Sage: summaries and page reading ----------
 
 const SummaryJudgement = z.object({
   tldr: z.string().describe("One or two sentences"),
@@ -289,7 +289,7 @@ export async function hybridPage(page: Page, ai?: AiContext | null): Promise<Pag
   return judged ? { ...page, engine: "hybrid", ai: { ...judged, keyPoints: judged.keyPoints.slice(0, 5) } } : rulesOnly(page);
 }
 
-// ---------------------------------------------------------------- Narratives over facts the skill read itself
+// ---------- Narratives over facts the skill read itself ----------
 
 const FACTS_RULE =
   "Use only the facts in the JSON. Do not guess prices, owners' identities, intentions or anything the JSON does not state. If a fact is missing, say it is unknown. Shorten addresses as 0x1234…abcd.";
@@ -399,7 +399,7 @@ export async function hybridAudit(result: AuditResult, ai?: AiContext | null): P
   return judged ? { ...result, engine: "hybrid", ai: { ...judged, priorities: judged.priorities.slice(0, 8) } } : rulesOnly(result);
 }
 
-// ---------------------------------------------------------------- Bastion: links, secrets and personal data
+// ---------- Bastion: links, secrets and personal data ----------
 
 const UrlJudgement = z.object({
   verdict: z.enum(["low", "medium", "high"]),
@@ -510,7 +510,7 @@ export async function hybridPii(rules: PiiResult, ai?: AiContext | null): Promis
   };
 }
 
-// ---------------------------------------------------------------- Herald: news and social mood
+// ---------- Herald: news and social mood ----------
 
 const NewsJudgement = z.object({
   brief: z.string().describe("Two or three sentences on what is happening"),
@@ -581,7 +581,7 @@ export async function hybridSocial(result: SocialResult, ai?: AiContext | null):
   };
 }
 
-// ---------------------------------------------------------------- Herald: live X posts (Grok X search)
+// ---------- Herald: live X posts (Grok X search) ----------
 
 const XPulseJudgement = z.object({
   web3: z.boolean().describe("True when the topic is about crypto, blockchains, tokens, DeFi, NFTs, wallets, exchanges or web3 projects and people"),

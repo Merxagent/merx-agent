@@ -1,4 +1,4 @@
-import { CORS_HEADERS, handlePaidRequest, HEADER_PAYMENT_RESPONSE, ROBINHOOD, tryDecodeHeader, type SettleResponse } from "@merx/sdk/seller";
+import { CORS_HEADERS, handlePaidRequest, HEADER_PAYMENT_RESPONSE, ROBINHOOD, tryDecodeHeader, type SettleResponse } from "@merxagent/sdk/seller";
 import { after } from "next/server";
 import { getAddress, isAddress } from "viem";
 import { activeListings } from "@/lib/listings";
@@ -7,6 +7,7 @@ import { getRuntime, liveStatus, settlementReady } from "@/lib/live/runtime";
 import { SITE_URL } from "@/lib/site";
 import { runStudio, stepCost } from "@/lib/studio";
 import { loadStudioAgent, STUDIO_SKILLS, studioPaidRunner } from "@/lib/studio-server";
+import { corsJson } from "@/lib/http";
 
 // A Studio agent as a paid endpoint, hosted by Merx Agent. Buyers pay the agent's price straight to the seller wallet
 // in the path; the steps run on the market's own skills. Anyone can sell a saved Studio agent this way: the listing
@@ -16,21 +17,15 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const MAX_INPUT = 20_000;
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body, null, 2), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS_HEADERS },
-  });
-
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
 async function resolve(ctx: RouteContext<"/api/studio/x402/[id]/[payTo]">) {
   const { id, payTo } = await ctx.params;
-  if (!isAddress(payTo)) return { error: json(404, { error: "unknown_seller", detail: "The last part of the URL must be the seller's 0x address." }) };
+  if (!isAddress(payTo)) return { error: corsJson(404, { error: "unknown_seller", detail: "The last part of the URL must be the seller's 0x address." }) };
   const agent = await loadStudioAgent(id);
-  if (!agent) return { error: json(404, { error: "unknown_agent", detail: "No saved Studio agent with that id." }) };
+  if (!agent) return { error: corsJson(404, { error: "unknown_agent", detail: "No saved Studio agent with that id." }) };
   return { agent, payTo: getAddress(payTo) };
 }
 
@@ -39,7 +34,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/studio/x402
   const r = await resolve(ctx);
   if ("error" in r) return r.error;
   const { agent, payTo } = r;
-  return json(200, {
+  return corsJson(200, {
     agent: agent.name,
     description: agent.description,
     builtWith: `${SITE_URL}/studio/${agent.id}`,
@@ -60,8 +55,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/studio/x402
   if ("error" in r) return r.error;
   const { agent, payTo } = r;
   const runtime = getRuntime();
-  if (!runtime.status.enabled) return json(503, { error: "payments_not_configured", detail: "Payments are temporarily unavailable. Nothing was charged." });
-  if (!(await settlementReady()).ready) return json(503, { error: "settlement_unavailable", detail: "Settlement is temporarily unavailable. Nothing was charged; try again shortly." });
+  if (!runtime.status.enabled) return corsJson(503, { error: "payments_not_configured", detail: "Payments are temporarily unavailable. Nothing was charged." });
+  if (!(await settlementReady()).ready) return corsJson(503, { error: "settlement_unavailable", detail: "Settlement is temporarily unavailable. Nothing was charged; try again shortly." });
   const run = studioPaidRunner(() => runtime.context);
   const endpoint = `${SITE_URL}/api/studio/x402/${agent.id}/${payTo}`;
   const response = await handlePaidRequest(request, {

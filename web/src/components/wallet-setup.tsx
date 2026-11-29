@@ -1,6 +1,6 @@
 "use client";
 
-import { ROBINHOOD } from "@merx/sdk";
+import { ROBINHOOD } from "@merxagent/sdk";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { useState } from "react";

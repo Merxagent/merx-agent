@@ -1,4 +1,4 @@
-import { ROBINHOOD } from "@merx/sdk";
+import { ROBINHOOD } from "@merxagent/sdk";
 import { formatEther } from "viem";
 import { aiConfig, sharedBrain } from "@/lib/live/ai";
 import { grokConfig, sharedGrok } from "@/lib/live/grok";

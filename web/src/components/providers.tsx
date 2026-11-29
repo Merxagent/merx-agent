@@ -5,7 +5,7 @@ import { darkTheme, lightTheme, RainbowKitProvider, type DisclaimerComponent } f
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { WagmiProvider } from "wagmi";
-import { ROBINHOOD } from "@merx/sdk";
+import { ROBINHOOD } from "@merxagent/sdk";
 import { createWagmiConfig } from "@/lib/wagmi";
 
 const FONT = "var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif";

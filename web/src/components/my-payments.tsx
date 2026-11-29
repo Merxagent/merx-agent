@@ -1,6 +1,6 @@
 "use client";
 
-import { explorerTxUrl, ROBINHOOD } from "@merx/sdk";
+import { explorerTxUrl, ROBINHOOD } from "@merxagent/sdk";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAccount } from "wagmi";

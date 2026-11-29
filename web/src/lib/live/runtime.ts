@@ -6,7 +6,7 @@
 //   ANTHROPIC_API_KEY              optional; turns on the Claude half of the hybrid skills (see ai.ts)
 //   XAI_API_KEY                    optional; Grok as Claude's backup, second opinion and X search (see grok.ts)
 
-import { MerxFacilitator, ERC8004_IDENTITY_REGISTRY, HttpFacilitator, ROBINHOOD } from "@merx/sdk/seller";
+import { MerxFacilitator, ERC8004_IDENTITY_REGISTRY, HttpFacilitator, ROBINHOOD } from "@merxagent/sdk/seller";
 import { createPublicClient, createWalletClient, fallback, http, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sharedBrain } from "./ai.ts";

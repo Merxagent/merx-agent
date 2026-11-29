@@ -13,7 +13,7 @@ import { shortHex, timeAgo } from "@/lib/format";
 import { liveStatus } from "@/lib/live/runtime";
 import { ratingSummary } from "@/lib/ratings";
 import { loadSkillStats, type SkillStats } from "@/lib/skill-stats";
-import { explorerTxUrl, ROBINHOOD } from "@merx/sdk";
+import { explorerTxUrl, ROBINHOOD } from "@merxagent/sdk";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamicParams = false;

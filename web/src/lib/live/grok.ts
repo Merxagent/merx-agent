@@ -12,22 +12,17 @@
 //   MERX_X_SEARCH_TRIAL_DAILY   X searches per UTC day for free trials and Studio tests, default 10
 
 import * as z from "zod/v4";
-import { AiBudget, type AiAnswer, type AiRequest, type AiTier, type Brain, type TierCounts } from "./ai.ts";
+import { AiBudget, envCount, type AiAnswer, type AiRequest, type AiTier, type Brain, type TierCounts } from "./ai.ts";
 
 export const DEFAULT_GROK_MODEL = "grok-4.7";
 const ENDPOINT = "https://api.x.ai/v1/responses";
-
-const num = (v: string | undefined, fallback: number) => {
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
-};
 
 export function grokConfig() {
   return {
     enabled: !!process.env.XAI_API_KEY?.trim(),
     model: process.env.MERX_GROK_MODEL?.trim() || DEFAULT_GROK_MODEL,
-    limits: { paid: num(process.env.MERX_GROK_DAILY_CALLS, 300), trial: num(process.env.MERX_GROK_TRIAL_DAILY_CALLS, 60), eval: 500 } as TierCounts,
-    searchLimits: { paid: num(process.env.MERX_X_SEARCH_DAILY, 40), trial: num(process.env.MERX_X_SEARCH_TRIAL_DAILY, 10), eval: 0 } as TierCounts,
+    limits: { paid: envCount(process.env.MERX_GROK_DAILY_CALLS, 300), trial: envCount(process.env.MERX_GROK_TRIAL_DAILY_CALLS, 60), eval: 500 } as TierCounts,
+    searchLimits: { paid: envCount(process.env.MERX_X_SEARCH_DAILY, 40), trial: envCount(process.env.MERX_X_SEARCH_TRIAL_DAILY, 10), eval: 0 } as TierCounts,
   };
 }
 

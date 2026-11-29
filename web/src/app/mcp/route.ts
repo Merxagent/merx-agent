@@ -3,6 +3,7 @@ import { visitorKey } from "@/lib/live/trial";
 import { runTrial } from "@/lib/live/trial-run";
 import { handleRemoteMcp, SUPPORTED_VERSIONS } from "@/lib/remote-mcp";
 import { loadSkillStats } from "@/lib/skill-stats";
+import { jsonResponse } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,9 +14,6 @@ const CORS = {
   "access-control-allow-headers": "content-type, accept, authorization, mcp-protocol-version, mcp-session-id, last-event-id",
   "access-control-expose-headers": "mcp-session-id, mcp-protocol-version",
 };
-
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...CORS } });
 
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
@@ -33,16 +31,16 @@ export const DELETE = GET;
  */
 export async function POST(request: Request) {
   const version = request.headers.get("mcp-protocol-version");
-  if (version && !SUPPORTED_VERSIONS.includes(version)) return json(400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: `Unsupported MCP-Protocol-Version: ${version}` } });
+  if (version && !SUPPORTED_VERSIONS.includes(version)) return jsonResponse(400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: `Unsupported MCP-Protocol-Version: ${version}` } }, CORS);
   const raw = await request.text();
-  if (raw.length > 32_768) return json(413, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } });
+  if (raw.length > 32_768) return jsonResponse(413, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Request too large" } }, CORS);
   let message: unknown;
   try {
     message = JSON.parse(raw);
   } catch {
-    return json(400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
+    return jsonResponse(400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, CORS);
   }
-  if (Array.isArray(message)) return json(400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Batches are not supported" } });
+  if (Array.isArray(message)) return jsonResponse(400, { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Batches are not supported" } }, CORS);
 
   const visitor = await visitorKey(request);
   const reply = await handleRemoteMcp(message, {
@@ -50,5 +48,5 @@ export async function POST(request: Request) {
     trial: (skill, input) => runTrial(skill, input, visitor, () => getRuntime().context),
   });
   if (!reply) return new Response(null, { status: 202, headers: CORS });
-  return json(200, reply);
+  return jsonResponse(200, reply, CORS);
 }

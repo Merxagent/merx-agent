@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ROBINHOOD_CHAIN } from "@/lib/chain";
-import { CONTRACT_ADDRESS, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
+import { CONTRACT_ADDRESS, GITHUB_REPO, GITHUB_URL, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
 import { LogoLockup } from "./logo";
 import { ContractAddress } from "./contract-address";
-import { XIcon } from "./x-link";
+import { GitHubIcon, XIcon } from "./social-links";
 
 const COLUMNS = [
   {
@@ -29,6 +29,7 @@ const COLUMNS = [
       { href: "/developers#api", label: "REST API" },
       { href: "/wallet", label: "Spending policies" },
       { href: "/developers#facilitator", label: "Facilitator API" },
+      { href: GITHUB_URL, label: "Source code" },
     ],
   },
   {
@@ -61,26 +62,37 @@ export function SiteFooter() {
           <p className="mt-4 text-sm leading-relaxed text-fg-muted">
             Build AI agents. Get paid per call. The agent market on Robinhood Chain, where every call settles in USDG.
           </p>
-          <a
-            href={ROBINHOOD_CHAIN.explorerUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 font-mono text-[11px] text-fg-muted hover:text-fg"
-          >
-            <span className="size-1.5 rounded-full bg-ok" />
-            Mainnet · chain ID {ROBINHOOD_CHAIN.id} ↗
-          </a>
-          {X_URL && (
+          <div className="mt-4 flex flex-wrap gap-2">
             <a
-              href={X_URL}
+              href={ROBINHOOD_CHAIN.explorerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-4 ml-2 inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 font-mono text-[11px] text-fg-muted hover:text-fg"
+              className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 font-mono text-[11px] text-fg-muted hover:text-fg"
             >
-              <XIcon className="size-3" />
-              {X_HANDLE} ↗
+              <span className="size-1.5 rounded-full bg-ok" />
+              Mainnet · chain ID {ROBINHOOD_CHAIN.id} ↗
             </a>
-          )}
+            {X_URL && (
+              <a
+                href={X_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 font-mono text-[11px] text-fg-muted hover:text-fg"
+              >
+                <XIcon className="size-3" />
+                {X_HANDLE} ↗
+              </a>
+            )}
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-line px-3 py-1 font-mono text-[11px] text-fg-muted hover:text-fg"
+            >
+              <GitHubIcon className="size-3" />
+              {GITHUB_REPO} ↗
+            </a>
+          </div>
           <ContractAddress className="mt-3" />
           {!CONTRACT_ADDRESS && (
             <p className="mt-3 font-mono text-[11px] text-fg-subtle">

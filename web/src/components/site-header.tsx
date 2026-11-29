@@ -6,8 +6,8 @@ import { useState } from "react";
 import { CommandPalette } from "./command-palette";
 import { ConnectWallet } from "./connect-wallet";
 import { Logo } from "./logo";
-import { XButton, XIcon } from "./x-link";
-import { TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
+import { GitHubButton, GitHubIcon, XButton, XIcon } from "./social-links";
+import { GITHUB_URL, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
 import { ThemeToggle } from "./theme-toggle";
 
 const NAV = [
@@ -56,6 +56,7 @@ export function SiteHeader() {
           </Link>
           <CommandPalette />
           <XButton className="hidden sm:flex" />
+          <GitHubButton className="hidden sm:flex" />
           <ThemeToggle />
           <ConnectWallet className="hidden lg:block" />
           <Link
@@ -112,6 +113,10 @@ export function SiteHeader() {
               Follow {X_HANDLE} on X
             </a>
           )}
+          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 rounded-md px-2 py-2.5 text-[15px] text-fg-muted hover:text-fg">
+            <GitHubIcon className="size-4" />
+            Source code on GitHub
+          </a>
         </nav>
       )}
     </header>

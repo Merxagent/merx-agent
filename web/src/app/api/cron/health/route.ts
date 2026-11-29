@@ -1,12 +1,13 @@
 import { checkSkills, recordSample } from "@/lib/health";
 import { recheckListings } from "@/lib/listings";
+import { syncOnchain } from "@/lib/onchain";
 import { getRuntime, liveStatus } from "@/lib/live/runtime";
 import { SITE_URL } from "@/lib/site";
 
 // Called by a cron job on the host every 10 minutes (see README). Safe to call more often: samples closer than
 // four minutes apart are ignored. With CRON_SECRET set, callers must send "Authorization: Bearer <CRON_SECRET>".
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -23,5 +24,7 @@ export async function GET(request: Request) {
   });
   // Independent listings are re-checked on every recorded sample; ones that keep failing drop out of the catalog.
   const listings = recorded ? await recheckListings().catch(() => null) : null;
-  return Response.json({ recorded, results, listings }, { headers: { "cache-control": "no-store" } });
+  // The public on-chain record (MerxRegistry and private-sale announcements) is written on the same schedule.
+  const onchain = recorded ? await syncOnchain().catch((e: Error) => ({ error: e.message })) : null;
+  return Response.json({ recorded, results, listings, onchain }, { headers: { "cache-control": "no-store" } });
 }

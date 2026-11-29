@@ -73,7 +73,7 @@ function build() {
     network: ROBINHOOD.caip2,
     ai: { brain: new PanelBrain(sharedBrain(), sharedGrok()), tier: "paid", x: sharedGrok() },
   };
-  return { client, facilitator, status, context };
+  return { client, facilitator, status, context, relayer };
 }
 
 let runtime: ReturnType<typeof build> | null = null;

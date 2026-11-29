@@ -33,6 +33,7 @@ The full report, case by case, is on [merxagent.com/methodology](https://merxage
 | Folder | What |
 | --- | --- |
 | [`web/`](web) | Next.js site, API routes, paid skills, Studio, and the SDK in `web/sdk` |
+| [`contracts/`](contracts) | `MerxRegistry`, the on-chain record of listings and settled calls ([verified on Sourcify](https://repo.sourcify.dev/4663/0x55e427431bb0c64aaa9dcff9f96debae96a2bfb8)) |
 | [`deploy/`](deploy) | Docker Compose, the health cron and the server scripts |
 | [`registry/`](registry) | MCP registry entry for the remote server at `/mcp` |
 | [`overview.md`](overview.md) | The project in more depth: problem, design, roadmap |

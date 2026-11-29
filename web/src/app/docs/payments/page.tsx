@@ -71,6 +71,21 @@ export default function PaymentsDocs() {
         />
       </Section>
 
+      <Section id="registry" title="The on-chain record">
+        <p>
+          Every settled public call and every listing is also written to <Code>MerxRegistry</Code>, a contract that only emits events, in batches every 10
+          minutes. Anyone can rebuild the market&apos;s history from the chain without trusting Merx&apos;s servers.
+        </p>
+        <Facts
+          rows={[
+            ["MerxRegistry", <A key="r" href={`${ROBINHOOD.explorerUrl}/address/0x55e427431bb0c64aaa9dcff9f96debae96a2bfb8`}>0x55e4…bfb8</A>],
+            ["Verified source", <A key="s" href="https://repo.sourcify.dev/4663/0x55e427431bb0c64aaa9dcff9f96debae96a2bfb8">Sourcify, exact match</A>],
+            ["Code", <A key="c" href="https://github.com/Merxagent/merx-agent/tree/main/contracts">github.com/Merxagent/merx-agent/contracts</A>],
+            ["Private sales", "Never written to the registry; announced through the standard ERC-5564 Announcer instead"],
+          ]}
+        />
+      </Section>
+
       <Section id="token" title={`$${TOKEN_SYMBOL}`}>
         <Note>
           {CONTRACT_ADDRESS

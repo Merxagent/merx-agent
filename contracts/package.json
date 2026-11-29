@@ -1,0 +1,14 @@
+{
+  "name": "merx-contracts",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "solc": "0.8.26",
+    "viem": "^2.58.6"
+  }
+}

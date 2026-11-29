@@ -4,6 +4,7 @@
 import { decodeEventLog, erc20Abi, formatUnits, getAddress, parseUnits, toEventSelector, type Address, type Hex, type PublicClient } from "viem";
 import { skillByKey } from "./data.ts";
 import { findListing, HIDE_AFTER_FAILURES, LISTINGS_DOC, type Listing } from "./listings.ts";
+import { ONCHAIN_QUEUE_DOC, type OnchainQueue } from "./onchain-queue.ts";
 import { readJson, updateDoc } from "./store.ts";
 
 const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
@@ -129,6 +130,12 @@ export async function recordSale(target: SaleTarget, sale: Sale): Promise<boolea
     return doc;
   });
   if (!added) return false;
+  // Every verified public sale is also written to the on-chain MerxRegistry, in batches (see onchain.ts).
+  await updateDoc<OnchainQueue>(ONCHAIN_QUEUE_DOC, { calls: [] }, (q) => {
+    if (q.calls.some((c) => c.id === sale.id)) return null;
+    q.calls.push({ id: sale.id, skill: target.skill, payer: sale.payer, payTo: target.payTo, amount: sale.amount, tx: sale.tx });
+    return q;
+  });
   await updateDoc<Board>(BOARD_DOC, { skills: {} }, (board) => {
     const info = { skill: target.skill, name: target.name, seller: target.seller, payTo: target.payTo, href: target.href, kind: target.kind };
     const e: BoardEntry = board.skills[target.skill] ?? { ...info, calls: 0, revenue: "0", buyers: [], last: 0 };

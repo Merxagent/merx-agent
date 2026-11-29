@@ -21,6 +21,8 @@ export interface PrivateQuote extends StealthAnnouncement {
 export interface StoredAnnouncement extends StealthAnnouncement {
   at: number;
   transaction: string;
+  /** The transaction that published this announcement through the standard ERC-5564 Announcer, once sent. */
+  onchainTx?: string;
 }
 
 function secret(): Hex | null {
@@ -96,6 +98,19 @@ export async function listAnnouncements(from?: string, now = Date.now()): Promis
   }
   const docs = await Promise.all(months.map((m) => readJson<{ items: StoredAnnouncement[] }>(monthDoc(m), { items: [] })));
   return docs.flatMap((d) => d.items);
+}
+
+/** Notes that an announcement is now published on-chain, so it is not sent again. */
+export async function markAnnouncedOnchain(stealthAddress: string, onchainTx: string) {
+  const address = stealthAddress.toLowerCase();
+  const month = (await readJson<Record<string, string>>(INDEX_DOC, {}))[address];
+  if (!month) return;
+  await updateDoc<{ items: StoredAnnouncement[] }>(monthDoc(month), { items: [] }, (doc) => {
+    const item = doc.items.find((x) => x.stealthAddress.toLowerCase() === address);
+    if (!item || item.onchainTx) return null;
+    item.onchainTx = onchainTx;
+    return doc;
+  });
 }
 
 /** Whether an address is one of the one-time addresses Merx announced. Only those can withdraw through the relayer. */

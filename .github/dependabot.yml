@@ -1,5 +1,7 @@
 version: 2
 updates:
+  # Security fixes are opened whatever the version. Routine updates stay within the current major version;
+  # major upgrades (wagmi 3, TypeScript 7 and the like) are done by hand, with the site tested end to end.
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
@@ -7,10 +9,16 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web/sdk
     schedule: { interval: weekly }
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /web
     schedule: { interval: weekly }

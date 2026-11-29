@@ -19,16 +19,15 @@ const res = await fetch(`https://sourcify.dev/server/v2/verify/4663/${address}`,
 });
 const body = await res.json();
 console.log("submitted:", res.status, JSON.stringify(body));
-// The job id comes from Sourcify's response; only a plain id is put into the next URL.
-const jobId = typeof body.verificationId === "string" && /^[A-Za-z0-9-]{1,100}$/.test(body.verificationId) ? body.verificationId : null;
-if (!jobId) process.exit(1);
+if (!body.verificationId) process.exit(1);
 
+// Poll the contract itself rather than the job, so no URL is built from Sourcify's response.
 for (let i = 0; i < 30; i++) {
   await sleep(4000);
-  const job = await (await fetch(`https://sourcify.dev/server/v2/verify/${encodeURIComponent(jobId)}`)).json();
-  if (job.isJobCompleted) {
-    console.log("result:", JSON.stringify({ match: job.contract?.match, creationMatch: job.contract?.creationMatch, runtimeMatch: job.contract?.runtimeMatch, error: job.error }));
-    process.exit(job.contract?.match ? 0 : 1);
+  const contract = await (await fetch(`https://sourcify.dev/server/v2/contract/4663/${address}`)).json();
+  if (contract.match) {
+    console.log("result:", JSON.stringify({ match: contract.match, creationMatch: contract.creationMatch, runtimeMatch: contract.runtimeMatch }));
+    process.exit(0);
   }
 }
 console.log("still running; check https://repo.sourcify.dev/4663/" + address);

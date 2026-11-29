@@ -9,16 +9,23 @@ export const metadata: Metadata = {
   description: `$${TOKEN_SYMBOL}, the token of the Merx Agent market: what holding it is planned to give you, and what it is not.`,
 };
 
+// Holder and seller terms at launch. Every number on the page comes from here.
+const DISCOUNT = 10; // percent off a skill's USDG price when paid in MERX
+const AI_PER_STEP = 3; // free AI calls a day
+const AI_STEP = 5_000_000; // for every this many MERX held
+const AI_MAX = 30; // free AI calls a day at most
+const fmt = (n: number) => n.toLocaleString("en-US");
+
 const BENEFITS = [
   {
     who: "Buyers",
-    title: "Pay for skills for less",
-    body: `Pay for any skill on the market with $${TOKEN_SYMBOL} instead of USDG, at a lower price. Every call made this way uses the token, not just holds it.`,
+    title: `${DISCOUNT}% off every skill`,
+    body: `Pay for any skill on the market with $${TOKEN_SYMBOL} instead of USDG and pay ${DISCOUNT}% less. Every call made this way uses the token, not just holds it.`,
   },
   {
     who: "Holders",
-    title: "Free AI calls every day",
-    body: `Hold $${TOKEN_SYMBOL} and get a daily allowance of free calls that use Claude, Grok and live X search, beyond the three free calls everyone gets. The more you hold, the larger the allowance.`,
+    title: `${AI_PER_STEP} free AI calls a day per ${fmt(AI_STEP / 1_000_000)}M held`,
+    body: `For every ${fmt(AI_STEP)} $${TOKEN_SYMBOL} you hold, you get ${AI_PER_STEP} free calls a day that use Claude, Grok and live X search, up to ${AI_MAX} a day. This comes on top of the three free calls everyone gets.`,
   },
   {
     who: "Sellers",
@@ -27,11 +34,48 @@ const BENEFITS = [
   },
 ];
 
+const AI_TABLE = [5_000_000, 10_000_000, 25_000_000, 50_000_000].map((held) => [fmt(held), `${Math.min(AI_MAX, Math.floor(held / AI_STEP) * AI_PER_STEP)} calls a day`]);
+
+const STAKE_TIERS = [
+  { tier: "No stake", stake: "–", perks: "Listed on the market; hosted agents take up to 500 calls a day" },
+  { tier: "Staked", stake: "10,000,000", perks: "Staked badge, ranked above unstaked listings, hosted agents take up to 1,000 calls a day" },
+  { tier: "Staked Pro", stake: "50,000,000", perks: "Featured on the market home, ranked first, hosted agents take up to 3,000 calls a day, live X search inside hosted agents" },
+];
+
 const NOT = [
   "No share of Merx revenue, and no payouts to holders.",
   "No promised buybacks, price targets or returns.",
   "Not needed to use Merx: every skill can still be bought with USDG.",
 ];
+
+function TermsTable({ head, rows }: { head: string[]; rows: string[][] }) {
+  return (
+    <div className="mt-4 overflow-x-auto border border-line">
+      <table className="w-full border-collapse text-[14px]">
+        <thead>
+          <tr className="border-b border-line">
+            {head.map((h) => (
+              <th key={h} className="px-4 py-2.5 text-left text-[12px] font-normal text-fg-subtle">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r[0]} className="border-b border-line align-top last:border-b-0">
+              {r.map((c, i) => (
+                <td key={i} className={`px-4 py-2.5 ${i === 0 ? "whitespace-nowrap text-fg" : "text-fg-muted"} ${i === 1 && r.length > 2 ? "font-mono" : ""}`}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 export default function TokenPage() {
   return (
@@ -65,7 +109,7 @@ export default function TokenPage() {
 
       <section className="mt-14">
         <h2 className="font-display text-[26px] font-semibold tracking-[-0.02em]">What holding ${TOKEN_SYMBOL} gives you</h2>
-        <p className="mt-2 text-[14px] text-fg-subtle">Planned for launch. Exact discounts, allowances and stake levels are published with the tokenomics.</p>
+        <p className="mt-2 text-[14px] text-fg-subtle">These terms apply from launch. They switch on once the token contract is live.</p>
         <div className="mt-6 grid gap-px border border-line bg-line md:grid-cols-3">
           {BENEFITS.map((b) => (
             <div key={b.title} className="bg-canvas p-6">
@@ -74,6 +118,21 @@ export default function TokenPage() {
               <p className="mt-2 text-[14px] leading-relaxed text-fg-muted">{b.body}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="mt-14 grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div>
+          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Free AI calls</h2>
+          <p className="mt-2 text-[14px] text-fg-muted">
+            {AI_PER_STEP} a day for every {fmt(AI_STEP)} ${TOKEN_SYMBOL} held, up to {AI_MAX}.
+          </p>
+          <TermsTable head={[`$${TOKEN_SYMBOL} held`, "Free AI calls"]} rows={AI_TABLE} />
+        </div>
+        <div>
+          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Seller staking</h2>
+          <p className="mt-2 text-[14px] text-fg-muted">Stake from the wallet that owns your listings. Staked tokens stay yours: staking pays no reward and has no penalty.</p>
+          <TermsTable head={["Tier", `$${TOKEN_SYMBOL} staked`, "What you get"]} rows={STAKE_TIERS.map((t) => [t.tier, t.stake, t.perks])} />
         </div>
       </section>
 

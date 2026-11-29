@@ -14,7 +14,7 @@ const NAV = [
   { href: "/studio", label: "Studio" },
   { href: "/marketplace", label: "Market" },
   { href: "/list", label: "Sell" },
-  { href: "/developers", label: "Developers" },
+  { href: "/docs", label: "Docs" },
 ];
 
 export function SiteHeader() {

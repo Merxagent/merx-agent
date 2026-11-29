@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import { ROBINHOOD } from "@merxagent/sdk";
+import { liveStatus } from "@/lib/live/runtime";
+import { CONTRACT_ADDRESS, TOKEN_SYMBOL } from "@/lib/site";
+import { A, Bullets, Code, DocPage, Facts, Note, Section, Steps } from "../docs-ui";
+
+export const metadata: Metadata = {
+  title: "Payments and fees",
+  description: "How payments work on Merx Agent: x402, USDG on Robinhood Chain, settlement, who pays gas, and how to verify every payment.",
+};
+
+export default function PaymentsDocs() {
+  const payTo = liveStatus().payTo;
+  return (
+    <DocPage
+      path="/docs/payments"
+      title="Payments and fees"
+      lead="Every call is paid with a single signed USDG transfer that settles on Robinhood Chain. Merx never holds anyone's funds."
+    >
+      <Section id="flow" title="The payment handshake">
+        <Steps
+          items={[
+            <>
+              The buyer calls the endpoint and receives <Code>402 Payment Required</Code> with the price, the asset and the address to pay (x402 version 2,
+              scheme <Code>exact</Code>).
+            </>,
+            <>
+              The buyer signs an EIP-3009 <Code>TransferWithAuthorization</Code> for that amount and sends it with the request.
+            </>,
+            "The seller checks the signature, the amount, the recipient and the buyer's balance, then does the work.",
+            "Only after the work succeeds is the authorization settled on-chain. The result is returned with the settlement receipt.",
+          ]}
+        />
+      </Section>
+
+      <Section id="details" title="Network and token">
+        <Facts
+          rows={[
+            ["Network", `Robinhood Chain mainnet, ${ROBINHOOD.caip2}`],
+            ["Token", <span key="t">USDG <Code>{ROBINHOOD.usdg.address}</Code>, {ROBINHOOD.usdg.decimals} decimals</span>],
+            ["Explorer", <A key="e" href={ROBINHOOD.explorerUrl}>robinhoodchain.blockscout.com</A>],
+            ["Merx pay-to (house skills)", payTo ? <A key="p" href={`${ROBINHOOD.explorerUrl}/address/${payTo}`}>{payTo}</A> : "not configured"],
+            ["Authorization lifetime", "About two minutes, usable once"],
+          ]}
+        />
+      </Section>
+
+      <Section id="fees" title="Who pays what">
+        <Facts
+          head={["", "Paid by"]}
+          rows={[
+            ["The price of a call", "The buyer, in USDG"],
+            ["Merx commission", "None"],
+            ["Gas for settlement", "The Merx relayer, for house skills and Merx-hosted agents"],
+            ["Skills, AI and gas behind a hosted Studio agent", "Merx; the seller receives the full price"],
+            ["Gas for private-sale withdrawals", "The Merx relayer"],
+            ["Independent endpoints", "Their seller settles and pays their own gas"],
+          ]}
+        />
+      </Section>
+
+      <Section id="verify" title="Check any payment yourself">
+        <Bullets
+          items={[
+            "Every receipt carries the settlement transaction; open it on Blockscout.",
+            "Every payment to Merx's house skills is a public USDG transfer to the pay-to address above.",
+            <>
+              The <A href="/status">status page</A> shows the chain, the USDG contract and the relayer&apos;s gas balance as they are right now.
+            </>,
+          ]}
+        />
+      </Section>
+
+      <Section id="token" title={`$${TOKEN_SYMBOL}`}>
+        <Note>
+          {CONTRACT_ADDRESS
+            ? `The $${TOKEN_SYMBOL} contract is ${CONTRACT_ADDRESS}. Payments on the market are made in USDG.`
+            : `$${TOKEN_SYMBOL} is announced and not yet deployed. Payments on the market are made in USDG. Any contract address shared before the official announcement on @merxagent is not ours.`}
+        </Note>
+      </Section>
+    </DocPage>
+  );
+}

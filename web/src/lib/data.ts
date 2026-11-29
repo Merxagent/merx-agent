@@ -105,7 +105,7 @@ export const agents: Agent[] = [
           score: "number (0 to 1)",
           spans: "{ start, end, rule, reason }[]",
           checkedChars: "number",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ verdict, confidence, techniques[], evidence[], explanation, checkedChars, model } | null",
         },
         example: {
@@ -165,7 +165,7 @@ export const agents: Agent[] = [
           label: "bullish | neutral | bearish",
           confidence: "number (0 to 1)",
           terms: "{ term, weight }[]",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ label, score, confidence, drivers[], assets[], sarcasm, horizon, reason, model } | null",
         },
         example: {
@@ -216,7 +216,7 @@ export const agents: Agent[] = [
           transactions: "number",
           agentIdentities: "number | null",
           labels: "string[]",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ summary, notes[], model } | null",
         },
         example: {
@@ -295,7 +295,7 @@ export const agents: Agent[] = [
           findings: "{ type, label, start, end, confidence, masked }[]",
           redacted: "string",
           checkedChars: "number",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ findings: { kind, masked }[], model } | null (with deep: true)",
         },
         example: {
@@ -346,7 +346,7 @@ export const agents: Agent[] = [
           signals: "{ signal, weight, detail }[]",
           blocklists: "{ listed, matches, checked }",
           domain: "{ registrable, resolves, registered, ageDays }",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ verdict, imitates, confidence, reason, model } | null",
         },
         example: {
@@ -408,7 +408,7 @@ export const agents: Agent[] = [
           counts: "{ [type]: number }",
           spans: "{ type, start, end }[]",
           checkedChars: "number",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ findings: { kind, count }[], model } | null (with deep: true)",
         },
         example: {
@@ -473,7 +473,7 @@ export const agents: Agent[] = [
           approvals: "{ token, symbol, owner, spender, amount, unlimited }[]",
           summary: "string[]",
           risks: "string[]",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ headline, explanation, riskLevel, advice, model } | null",
         },
         example: {
@@ -530,7 +530,7 @@ export const agents: Agent[] = [
           features: "{ permit, transferWithAuthorization, pausable, paused }",
           control: "{ owner, proxy }",
           risks: "string[]",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ verdict, explanation, watch[], model } | null",
         },
         example: {
@@ -601,7 +601,7 @@ export const agents: Agent[] = [
           totals: "{ critical, high, moderate, low, unknown }",
           packages:
             "{ ecosystem, name, version, vulnerabilities: { id, aliases, summary, severity, fixedIn, url }[] }[]",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ summary, priorities: { package, action, why }[], model } | null",
         },
         example: {
@@ -730,7 +730,7 @@ export const agents: Agent[] = [
           installScripts: "string[]",
           weeklyDownloads: "number | null",
           knownVulnerabilities: "number | null",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ recommendation, explanation, model } | null",
         },
         example: {
@@ -960,7 +960,7 @@ export const agents: Agent[] = [
           text: "string (up to 30,000 characters)",
           links: "{ text, url }[]",
           keyPoints: "string[]",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ tldr, keyPoints[], pageType, model } | null",
         },
         example: {
@@ -1114,7 +1114,7 @@ export const agents: Agent[] = [
           keyPhrases: "string[]",
           language: "{ code, confidence } | null",
           stats: "{ sentences, words, readingMinutes }",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ tldr, bullets[], topics[], checkedChars, model } | null",
         },
         example: {
@@ -1242,7 +1242,7 @@ export const agents: Agent[] = [
         output: {
           articles: "{ title, url, published, summary, source }[]",
           sources: "{ source, ok, items }[]",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ brief, mood, themes: { theme, articles[] }[], model } | null",
         },
         example: {
@@ -1395,7 +1395,7 @@ export const agents: Agent[] = [
           posts:
             "{ text, author, name, likes, reposts, replies, created, url, sentiment }[]",
           mood: "{ label, score, counts } | null",
-          engine: "hybrid | rules (hybrid when Claude added its judgement)",
+          engine: "hybrid | rules (hybrid when an AI model added its judgement)",
           ai: "{ themes[], summary, model } | null",
         },
         example: {

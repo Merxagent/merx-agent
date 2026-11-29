@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { liveSkills } from "@/lib/catalog";
+import { CONTRACT_ADDRESS } from "@/lib/site";
 
 // Social preview for every page that has no image of its own: the mark, the tagline and live facts.
 export const alt = "Merx Agent: build AI agents, get paid per call. The agent market on Robinhood Chain.";
@@ -55,7 +56,7 @@ export default function OpengraphImage() {
           </span>
           <span>{skills} skills · paid in USDG</span>
           <span>No-code Studio</span>
-          <span style={{ color: "#ededed" }}>$MERX soon</span>
+          <span style={{ color: "#ededed" }}>{CONTRACT_ADDRESS ? "$MERX live" : "$MERX soon"}</span>
         </div>
       </div>
     ),

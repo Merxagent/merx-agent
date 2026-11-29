@@ -7,7 +7,7 @@ import { CommandPalette } from "./command-palette";
 import { ConnectWallet } from "./connect-wallet";
 import { Logo } from "./logo";
 import { GitHubButton, GitHubIcon, XButton, XIcon } from "./social-links";
-import { GITHUB_URL, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
+import { CONTRACT_ADDRESS, GITHUB_URL, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
 import { ThemeToggle } from "./theme-toggle";
 
 const NAV = [
@@ -47,12 +47,18 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <Link
-            href="/#token"
+            href="/token"
             className="hidden h-8 items-center gap-2 rounded-full border border-line px-3 font-mono text-[11px] text-fg-muted transition-colors hover:border-line-strong hover:text-fg 2xl:flex"
-            title="The $MERX token launches on Robinhood Chain; its contract address appears here once it is deployed."
+            title={CONTRACT_ADDRESS ? `$${TOKEN_SYMBOL} on Robinhood Chain: ${CONTRACT_ADDRESS}` : `The $${TOKEN_SYMBOL} token launches on Robinhood Chain; its contract address appears here once it is deployed.`}
           >
             <span className="text-fg">${TOKEN_SYMBOL}</span>
-            <span className="rounded-full bg-raised px-1.5 py-px text-[10px] text-fg-subtle">soon</span>
+            {CONTRACT_ADDRESS ? (
+              <span className="rounded-full bg-signal/15 px-1.5 py-px text-[10px] text-signal">
+                {CONTRACT_ADDRESS.slice(0, 6)}…{CONTRACT_ADDRESS.slice(-4)}
+              </span>
+            ) : (
+              <span className="rounded-full bg-raised px-1.5 py-px text-[10px] text-fg-subtle">soon</span>
+            )}
           </Link>
           <CommandPalette />
           <XButton className="hidden sm:flex" />

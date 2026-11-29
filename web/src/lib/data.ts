@@ -1473,6 +1473,288 @@ export const agents: Agent[] = [
       },
     ],
   },
+  {
+    id: "margin",
+    name: "Margin",
+    category: "On-chain",
+    tagline: "Explains loans against Robinhood stock tokens on Morpho before and after you borrow.",
+    description:
+      "Margin reads Morpho Blue on Robinhood Chain and works out what a USDG loan against a Robinhood stock token really means: the price at which it would be liquidated, how far the stock can fall first, what the loan costs, and how much room a fall in price leaves. It only reads the chain and does the arithmetic; it never moves funds, never builds a transaction and never says whether to borrow. Collateral is checked on chain, so a look-alike token never passes for a real Robinhood stock token.",
+    skills: [
+      {
+        id: "position-plan",
+        name: "Position Plan",
+        summary: "Before you borrow: liquidation price, how far the stock can fall, interest, a stress table and the most you can borrow to survive a given drop.",
+        category: "On-chain",
+        price: { amount: 0.01, token: "USDG" },
+        unit: "call",
+        input: {
+          collateral: "string (a stock symbol: AAPL, GOOGL, META, NVDA, SPCX, SPY or TSLA)",
+          amount: "number (stock tokens you would supply as collateral)",
+          borrow: "number (optional: USDG you would borrow)",
+          market: "string (optional: a Morpho market id, to plan on that market instead)",
+        },
+        output: {
+          market: "{ id, link, collateral, loan, lltv, priceUsdg, oracle: { feed, updatedAt, ageHours, stale }, borrowApyPercent, availableLiquidityUsdg, utilizationPercent, liquidationPenaltyPercent, listedByMerx }",
+          collateralValueUsdg: "number",
+          maxBorrowUsdg: "number",
+          borrow: "{ amountUsdg, ltvPercent, liquidationPriceUsdg, dropToLiquidationPercent, interestPerMonthUsdg, interestPerYearUsdg, fitsAvailableLiquidity } | null",
+          stress: "{ dropPercent, priceUsdg, ltvPercent, liquidated }[]",
+          buffers: "{ survivesDropPercent, maxBorrowUsdg }[]",
+          otherMarkets: "{ id, lltv, availableLiquidityUsdg, borrowApyPercent }[]",
+          warnings: "string[]",
+          steps: "string[]",
+          engine: "hybrid | rules (hybrid when an AI model added its explanation)",
+          ai: "{ summary, notes, model } | null",
+        },
+        example: {
+          input: { collateral: "NVDA", amount: 10, borrow: 500 },
+          output: {
+            "network": "eip155:4663",
+            "protocol": "Morpho Blue",
+            "market": {
+              "id": "0xf5ff7d546af5e72f3912d2aa723088fd0bf66fddc158714995637714d9db6e4c",
+              "link": "https://app.morpho.org/robinhood/market/0xf5ff7d546af5e72f3912d2aa723088fd0bf66fddc158714995637714d9db6e4c",
+              "collateral": {
+                "symbol": "NVDA",
+                "name": "NVIDIA",
+                "address": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+                "decimals": 18,
+                "robinhoodToken": true
+              },
+              "loan": {
+                "symbol": "USDG",
+                "address": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+                "decimals": 6
+              },
+              "lltv": 0.625,
+              "priceUsdg": 150.13578858422832,
+              "oracle": {
+                "address": "0x37CF511fA79B8446f1C23D6a81Df117F28240bE0",
+                "feed": "RHNVDA / USD",
+                "updatedAt": "2026-11-27T17:57:36.000Z",
+                "ageHours": 52,
+                "stale": false
+              },
+              "borrowApyPercent": 1.56,
+              "totalBorrowedUsdg": 316414.012764,
+              "availableLiquidityUsdg": 35129.46433,
+              "utilizationPercent": 90.01,
+              "liquidationPenaltyPercent": 12.68,
+              "listedByMerx": true
+            },
+            "collateralAmount": 10,
+            "collateralValueUsdg": 1501.36,
+            "maxBorrowUsdg": 938.35,
+            "borrow": {
+              "amountUsdg": 500,
+              "ltvPercent": 33.3,
+              "liquidationPriceUsdg": 80,
+              "dropToLiquidationPercent": 46.71,
+              "interestPerMonthUsdg": 0.6454,
+              "interestPerYearUsdg": 7.8,
+              "fitsAvailableLiquidity": true
+            },
+            "stress": [
+              {
+                "dropPercent": 10,
+                "priceUsdg": 135.1222,
+                "ltvPercent": 37,
+                "liquidated": false
+              },
+              {
+                "dropPercent": 20,
+                "priceUsdg": 120.1086,
+                "ltvPercent": 41.63,
+                "liquidated": false
+              },
+              {
+                "dropPercent": 30,
+                "priceUsdg": 105.0951,
+                "ltvPercent": 47.58,
+                "liquidated": false
+              },
+              {
+                "dropPercent": 40,
+                "priceUsdg": 90.0815,
+                "ltvPercent": 55.51,
+                "liquidated": false
+              },
+              {
+                "dropPercent": 50,
+                "priceUsdg": 75.0679,
+                "ltvPercent": 66.61,
+                "liquidated": true
+              }
+            ],
+            "buffers": [
+              {
+                "survivesDropPercent": 20,
+                "maxBorrowUsdg": 750.68
+              },
+              {
+                "survivesDropPercent": 30,
+                "maxBorrowUsdg": 656.84
+              },
+              {
+                "survivesDropPercent": 40,
+                "maxBorrowUsdg": 563.01
+              },
+              {
+                "survivesDropPercent": 50,
+                "maxBorrowUsdg": 469.17
+              }
+            ],
+            "otherMarkets": [
+              {
+                "id": "0x66306c087add8907752320b309934abcc354d21626de8115c79df49d9c214edc",
+                "lltv": 0.625,
+                "availableLiquidityUsdg": 904.99,
+                "borrowApyPercent": 0.03
+              },
+              {
+                "id": "0x95312f02c1dae8407b2c80468a5657a9bd19c45ac277f1a61aa52c11444c5314",
+                "lltv": 0.625,
+                "availableLiquidityUsdg": 36.71,
+                "borrowApyPercent": 2.02
+              }
+            ],
+            "warnings": [
+              "90.01% of the market's USDG is already lent out, so the borrow rate can rise quickly and withdrawals by lenders can be delayed."
+            ],
+            "steps": [
+              "Supply 10 NVDA as collateral in market 0xf5ff7d54… on Morpho, then borrow USDG against it.",
+              "Interest accrues every second at a rate that moves with how much of the market is lent out.",
+              "If the loan reaches 62.5% of the collateral's value, anyone can liquidate it: they repay debt and take collateral worth 12.68% more.",
+              "To close: repay the USDG debt with interest, then withdraw the collateral."
+            ],
+            "engine": "rules",
+            "ai": null
+          },
+        },
+      },
+      {
+        id: "position-check",
+        name: "Position Check",
+        summary: "After you borrow: every Morpho borrow position of an address, with debt and interest to the second, loan-to-value and how close it is to liquidation.",
+        category: "On-chain",
+        price: { amount: 0.01, token: "USDG" },
+        unit: "call",
+        input: { address: "string (a 0x address on chain 4663)" },
+        output: {
+          positions: "{ market, collateralAmount, collateralValueUsdg, debtUsdg, ltvPercent, liquidationPriceUsdg, dropToLiquidationPercent, status: safe | watch | at_risk | liquidatable | unknown | no_debt, warnings }[]",
+          totals: "{ debtUsdg, collateralValueUsdg }",
+          marketsWithCollateralHistory: "number",
+          engine: "hybrid | rules (hybrid when an AI model added its explanation)",
+          ai: "{ summary, notes, model } | null",
+        },
+        example: {
+          input: { address: "0xb80Ebc2e6f0aE48D801471F563526eFa47b1E236" },
+          output: {
+            "address": "0xb80Ebc2e6f0aE48D801471F563526eFa47b1E236",
+            "network": "eip155:4663",
+            "protocol": "Morpho Blue",
+            "morpho": "0x9D53d5E3bd5E8d4Cbfa6DB1ca238AEA02E651010",
+            "marketsWithCollateralHistory": 2,
+            "positions": [
+              {
+                "market": {
+                  "id": "0xf5ff7d546af5e72f3912d2aa723088fd0bf66fddc158714995637714d9db6e4c",
+                  "link": "https://app.morpho.org/robinhood/market/0xf5ff7d546af5e72f3912d2aa723088fd0bf66fddc158714995637714d9db6e4c",
+                  "collateral": {
+                    "symbol": "NVDA",
+                    "name": "NVIDIA",
+                    "address": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+                    "decimals": 18,
+                    "robinhoodToken": true
+                  },
+                  "loan": {
+                    "symbol": "USDG",
+                    "address": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+                    "decimals": 6
+                  },
+                  "lltv": 0.625,
+                  "priceUsdg": 150.13578858422832,
+                  "oracle": {
+                    "address": "0x37CF511fA79B8446f1C23D6a81Df117F28240bE0",
+                    "feed": "RHNVDA / USD",
+                    "updatedAt": "2026-11-27T17:57:36.000Z",
+                    "ageHours": 52,
+                    "stale": false
+                  },
+                  "borrowApyPercent": 1.56,
+                  "totalBorrowedUsdg": 316414.012764,
+                  "availableLiquidityUsdg": 35129.46433,
+                  "utilizationPercent": 90.01,
+                  "liquidationPenaltyPercent": 12.68,
+                  "listedByMerx": true
+                },
+                "collateralAmount": 3036.378934,
+                "collateralValueUsdg": 455869.15,
+                "debtUsdg": 209614.443842,
+                "ltvPercent": 45.98,
+                "liquidationPriceUsdg": 110.455,
+                "dropToLiquidationPercent": 26.43,
+                "status": "safe",
+                "warnings": [
+                  "90.01% of the market's USDG is already lent out, so the borrow rate can rise quickly and withdrawals by lenders can be delayed."
+                ]
+              },
+              {
+                "market": {
+                  "id": "0xba01f6625137b692c5dd86afb8e654b4016d7b64e36dfca4124e84bef98bc4d2",
+                  "link": "https://app.morpho.org/robinhood/market/0xba01f6625137b692c5dd86afb8e654b4016d7b64e36dfca4124e84bef98bc4d2",
+                  "collateral": {
+                    "symbol": "GOOGL",
+                    "name": "Alphabet Class A",
+                    "address": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
+                    "decimals": 18,
+                    "robinhoodToken": true
+                  },
+                  "loan": {
+                    "symbol": "USDG",
+                    "address": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+                    "decimals": 6
+                  },
+                  "lltv": 0.625,
+                  "priceUsdg": 275.8429665206696,
+                  "oracle": {
+                    "address": "0xE8F50Ad9C0d52dd90c324d63Ae936681e6736B2D",
+                    "feed": "Robinhood GOOGL / USD",
+                    "updatedAt": "2026-11-27T18:02:38.000Z",
+                    "ageHours": 51.9,
+                    "stale": false
+                  },
+                  "borrowApyPercent": 1.55,
+                  "totalBorrowedUsdg": 10794.845933,
+                  "availableLiquidityUsdg": 1199.157408,
+                  "utilizationPercent": 90,
+                  "liquidationPenaltyPercent": 12.68,
+                  "listedByMerx": true
+                },
+                "collateralAmount": 97.262888,
+                "collateralValueUsdg": 26829.28,
+                "debtUsdg": 10013.991231,
+                "ltvPercent": 37.32,
+                "liquidationPriceUsdg": 164.7328,
+                "dropToLiquidationPercent": 40.28,
+                "status": "safe",
+                "warnings": [
+                  "90% of the market's USDG is already lent out, so the borrow rate can rise quickly and withdrawals by lenders can be delayed."
+                ]
+              }
+            ],
+            "totals": {
+              "debtUsdg": 219628.435073,
+              "collateralValueUsdg": 482698.43
+            },
+            "engine": "rules",
+            "ai": null
+          },
+        },
+      },
+    ],
+  },
 ];
 
 export const agentById: Record<string, Agent> = Object.fromEntries(

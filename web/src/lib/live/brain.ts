@@ -18,6 +18,7 @@ import type { SecretScan } from "./secrets.ts";
 import type { SentimentResult } from "./sentiment.ts";
 import type { UrlCheck } from "./url-risk.ts";
 import type { WalletProfile } from "./chain-reads.ts";
+import type { BorrowPosition, PositionPlan } from "./margin.ts";
 
 export interface AiContext {
   brain: Brain;
@@ -337,6 +338,31 @@ const WalletJudgement = z.object({
   summary: z.string().describe("Two or three plain sentences"),
   notes: z.array(z.string()).describe("At most 3 short observations"),
 });
+
+const MARGIN_SYSTEM = `You are Margin, who explains borrowing USDG against Robinhood stock tokens on Morpho Blue to people deciding for themselves. ${FACTS_RULE} Explain what the numbers mean in plain words: the liquidation price, how far the stock can fall first, what the loan costs and the risks in the warnings. Never recommend borrowing, an amount, buying or selling, and never predict prices. Copy every number exactly from the JSON.`;
+
+const MarginJudgement = z.object({
+  summary: z.string().describe("Two to four plain sentences"),
+  notes: z.array(z.string()).describe("At most 3 short points a borrower should understand"),
+});
+
+export type MarginPlanOutput = Hybrid<PositionPlan, z.infer<typeof MarginJudgement>>;
+
+export async function hybridMarginPlan(plan: PositionPlan, ai?: AiContext | null): Promise<MarginPlanOutput> {
+  const judged = await consult(ai, "margin/position-plan", MARGIN_SYSTEM, `A planned Morpho borrow, computed from chain ${plan.network}:
+${json(plan)}`, MarginJudgement, 1_200);
+  return judged ? { ...plan, engine: "hybrid", ai: { ...judged, notes: judged.notes.slice(0, 3) } } : rulesOnly(plan);
+}
+
+export type MarginCheck = { address: string; network: string; positions: BorrowPosition[] } & Record<string, unknown>;
+export type MarginCheckOutput = Hybrid<MarginCheck, z.infer<typeof MarginJudgement>>;
+
+export async function hybridMarginCheck(check: MarginCheck, ai?: AiContext | null): Promise<MarginCheckOutput> {
+  if (!check.positions.length) return rulesOnly(check);
+  const judged = await consult(ai, "margin/position-check", MARGIN_SYSTEM, `Open Morpho positions of one address, read from chain ${check.network}:
+${json(check)}`, MarginJudgement, 1_200);
+  return judged ? { ...check, engine: "hybrid", ai: { ...judged, notes: judged.notes.slice(0, 3) } } : rulesOnly(check);
+}
 
 export type WalletOutput = Hybrid<WalletProfile, z.infer<typeof WalletJudgement>>;
 

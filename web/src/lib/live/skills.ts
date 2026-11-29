@@ -2,6 +2,7 @@
 
 import type { Address, Hex, PublicClient } from "viem";
 import { priorsCredit, type CreditRecord } from "./priors.ts";
+import { checkPositions, parseMarketId, parseOwner, planPosition, STOCK_SYMBOLS, type Reader as MarginReader } from "./margin.ts";
 import { chainSnapshot, parseAddress, profileWallet, type ChainReads } from "./chain-reads.ts";
 import { MAX_SCAN_CHARS, scanText } from "./injection.ts";
 import { MAX_PII_CHARS, PII_TYPES, redactPii, type PiiType } from "./pii.ts";
@@ -17,6 +18,8 @@ import { cryptoNews, hnSearch, socialSearch } from "./herald.ts";
 import {
   hybridAudit,
   hybridInjection,
+  hybridMarginCheck,
+  hybridMarginPlan,
   hybridNews,
   hybridPage,
   hybridPii,
@@ -459,6 +462,40 @@ const xPulseSkill: LiveSkill<{ query: string; days: number; handles: string[]; l
   },
 };
 
+const positionPlan: LiveSkill<{ collateral: string; amount: number; borrow?: number; market?: `0x${string}` }> = {
+  key: "margin/position-plan",
+  price: "0.01",
+  description: "Plans a USDG loan against a Robinhood stock token on Morpho Blue: liquidation price, how far the stock can fall, interest, stress table and safe borrow limits.",
+  validate(input) {
+    if (!isObject(input)) return { ok: false, error: "input must be an object" };
+    const market = input.market === undefined ? undefined : parseMarketId(input.market);
+    if (market === null) return { ok: false, error: "market must be a 32-byte Morpho market id" };
+    const collateral = typeof input.collateral === "string" ? input.collateral.trim().toUpperCase() : "";
+    if (!market && !STOCK_SYMBOLS.includes(collateral)) return { ok: false, error: `collateral must be one of ${STOCK_SYMBOLS.join(", ")}, or pass a market id` };
+    const amount = Number(input.amount);
+    if (!(Number.isFinite(amount) && amount > 0 && amount <= 1e9)) return { ok: false, error: "amount must be the number of stock tokens, above 0" };
+    const borrow = input.borrow === undefined ? undefined : Number(input.borrow);
+    if (borrow !== undefined && !(Number.isFinite(borrow) && borrow >= 0 && borrow <= 1e12)) return { ok: false, error: "borrow must be a USDG amount, 0 or more" };
+    return { ok: true, value: { collateral: collateral || "MARKET", amount, ...(borrow !== undefined ? { borrow } : {}), ...(market ? { market } : {}) } };
+  },
+  async run(input, ctx) {
+    return hybridMarginPlan(await planPosition(ctx.client as unknown as MarginReader, input, ctx.network), ctx.ai);
+  },
+};
+
+const positionCheck: LiveSkill<{ address: `0x${string}` }> = {
+  key: "margin/position-check",
+  price: "0.01",
+  description: "Reads every Morpho Blue borrow position of an address on chain 4663: debt with interest, loan-to-value, liquidation price and how close it is to liquidation.",
+  validate(input) {
+    const address = isObject(input) ? parseOwner(input.address) : null;
+    return address ? { ok: true, value: { address } } : { ok: false, error: "address must be a 0x address" };
+  },
+  async run({ address }, ctx) {
+    return hybridMarginCheck(await checkPositions(ctx.client as unknown as MarginReader, address, ctx.network), ctx.ai);
+  },
+};
+
 export const LIVE_SKILLS: Record<string, LiveSkill<never, unknown>> = Object.fromEntries(
   [
     injectionScan,
@@ -481,6 +518,8 @@ export const LIVE_SKILLS: Record<string, LiveSkill<never, unknown>> = Object.fro
     hnSearchSkill,
     socialSearchSkill,
     xPulseSkill,
+    positionPlan,
+    positionCheck,
   ].map((s) => [s.key, s as unknown as LiveSkill<never, unknown>]),
 );
 

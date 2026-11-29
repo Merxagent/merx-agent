@@ -124,7 +124,7 @@ export default function TokenPage() {
       <section className="mt-14 max-w-3xl">
         <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Paying in ${TOKEN_SYMBOL}</h2>
         <p className="mt-3 text-[15px] leading-relaxed text-fg-muted">
-          Pay for the skills Merx runs itself (its nine house agents) in ${TOKEN_SYMBOL} instead of USDG and pay {DISCOUNT}% less, whatever you hold. Sellers
+          Pay for the skills Merx runs itself (its house agents) in ${TOKEN_SYMBOL} instead of USDG and pay {DISCOUNT}% less, whatever you hold. Sellers
           of other agents keep being paid in USDG.
         </p>
         <p className="mt-2 text-[14px] text-amber">

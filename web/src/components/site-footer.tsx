@@ -97,7 +97,10 @@ export function SiteFooter() {
           <ContractAddress className="mt-3" />
           {!CONTRACT_ADDRESS && (
             <p className="mt-3 font-mono text-[11px] text-fg-subtle">
-              <span className="text-fg">${TOKEN_SYMBOL}</span> · contract address published here at launch
+              <Link href="/token" className="text-fg hover:underline">
+                ${TOKEN_SYMBOL}
+              </Link>{" "}
+              · contract address published here at launch
             </p>
           )}
         </div>

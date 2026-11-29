@@ -75,7 +75,8 @@ export default function PaymentsDocs() {
         <Note>
           {CONTRACT_ADDRESS
             ? `The $${TOKEN_SYMBOL} contract is ${CONTRACT_ADDRESS}. Payments on the market are made in USDG.`
-            : `$${TOKEN_SYMBOL} is announced and not yet deployed. Payments on the market are made in USDG. Any contract address shared before the official announcement on @merxagent is not ours.`}
+            : `$${TOKEN_SYMBOL} is announced and not yet deployed. Payments on the market are made in USDG. Any contract address shared before the official announcement on @merxagent is not ours.`}{" "}
+          <A href="/token">What holding it is planned to give you</A>.
         </Note>
       </Section>
     </DocPage>

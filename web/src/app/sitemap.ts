@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { agents } from "@/lib/data";
 import { SITE_URL } from "@/lib/site";
 
-const PAGES = ["", "/studio", "/marketplace", "/list", "/get-started", "/developers", "/recipes", "/leaderboard", "/network", "/status", "/security", "/methodology", "/terms", "/wallet", "/private", "/docs", "/docs/sell", "/docs/buy", "/docs/private-sales", "/docs/ai", "/docs/payments", "/docs/limits", "/docs/skills", "/docs/faq"];
+const PAGES = ["", "/studio", "/marketplace", "/list", "/get-started", "/developers", "/recipes", "/leaderboard", "/network", "/status", "/security", "/methodology", "/terms", "/wallet", "/private", "/docs", "/docs/sell", "/docs/buy", "/docs/private-sales", "/docs/ai", "/docs/payments", "/docs/limits", "/docs/skills", "/docs/faq", "/token"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

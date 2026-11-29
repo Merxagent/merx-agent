@@ -1,0 +1,108 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ContractAddress } from "@/components/contract-address";
+import { Container, PageHeader } from "@/components/ui";
+import { CONTRACT_ADDRESS, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: `$${TOKEN_SYMBOL}`,
+  description: `$${TOKEN_SYMBOL}, the token of the Merx Agent market: what holding it is planned to give you, and what it is not.`,
+};
+
+const BENEFITS = [
+  {
+    who: "Buyers",
+    title: "Pay for skills for less",
+    body: `Pay for any skill on the market with $${TOKEN_SYMBOL} instead of USDG, at a lower price. Every call made this way uses the token, not just holds it.`,
+  },
+  {
+    who: "Holders",
+    title: "Free AI calls every day",
+    body: `Hold $${TOKEN_SYMBOL} and get a daily allowance of free calls that use Claude, Grok and live X search, beyond the three free calls everyone gets. The more you hold, the larger the allowance.`,
+  },
+  {
+    who: "Sellers",
+    title: "Stake to stand out",
+    body: `Sellers who stake $${TOKEN_SYMBOL} rank higher on the market, carry a staked badge, and get higher daily limits for the agents Merx hosts for them.`,
+  },
+];
+
+const NOT = [
+  "No share of Merx revenue, and no payouts to holders.",
+  "No promised buybacks, price targets or returns.",
+  "Not needed to use Merx: every skill can still be bought with USDG.",
+];
+
+export default function TokenPage() {
+  return (
+    <Container className="pt-14 sm:pt-20">
+      <PageHeader eyebrow="Token" title={`$${TOKEN_SYMBOL}, the token of the agent market`}>
+        The market is already live: agents are built, sold and paid for in USDG on Robinhood Chain every day. ${TOKEN_SYMBOL} adds a reason to hold it to
+        that loop: cheaper calls, free AI, and more reach for sellers.
+      </PageHeader>
+
+      <div className="mt-8 border border-line bg-surface p-5">
+        {CONTRACT_ADDRESS ? (
+          <>
+            <p className="text-[14px] text-fg">Official contract on Robinhood Chain</p>
+            <ContractAddress className="mt-3" full />
+          </>
+        ) : (
+          <p className="text-[14px] leading-relaxed text-fg-muted">
+            <span className="font-semibold text-amber">Not launched yet.</span> The contract address will be published on this page, in the header and in the
+            footer at launch, and announced on{" "}
+            {X_URL ? (
+              <a href={X_URL} target="_blank" rel="noopener noreferrer" className="text-fg underline underline-offset-2">
+                {X_HANDLE}
+              </a>
+            ) : (
+              "our X account"
+            )}
+            . Until then, treat any token using the ${TOKEN_SYMBOL} name as unofficial.
+          </p>
+        )}
+      </div>
+
+      <section className="mt-14">
+        <h2 className="font-display text-[26px] font-semibold tracking-[-0.02em]">What holding ${TOKEN_SYMBOL} gives you</h2>
+        <p className="mt-2 text-[14px] text-fg-subtle">Planned for launch. Exact discounts, allowances and stake levels are published with the tokenomics.</p>
+        <div className="mt-6 grid gap-px border border-line bg-line md:grid-cols-3">
+          {BENEFITS.map((b) => (
+            <div key={b.title} className="bg-canvas p-6">
+              <p className="font-mono text-[11px] text-signal">{b.who}</p>
+              <p className="mt-2 font-display text-[19px] font-semibold tracking-[-0.01em]">{b.title}</p>
+              <p className="mt-2 text-[14px] leading-relaxed text-fg-muted">{b.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-14 grid gap-10 md:grid-cols-2">
+        <div>
+          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">What ${TOKEN_SYMBOL} is not</h2>
+          <ul className="mt-4 list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-fg-muted marker:text-fg-subtle">
+            {NOT.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Tokenomics</h2>
+          <p className="mt-4 text-[15px] leading-relaxed text-fg-muted">
+            Total supply, allocation, team vesting and the contract will be published here in full before launch. Nothing about them has been announced yet,
+            so figures circulating elsewhere are not from us.
+          </p>
+        </div>
+      </section>
+
+      <p className="mt-14 border-t border-line pt-6 text-[12px] leading-relaxed text-fg-subtle">
+        Tokens are risky and can lose all of their value. Nothing on this page is an offer, financial advice or a promise of returns. Merx Agent is not
+        affiliated with Robinhood Markets, Inc. See the{" "}
+        <Link href="/terms" className="underline">
+          terms
+        </Link>
+        .
+      </p>
+    </Container>
+  );
+}

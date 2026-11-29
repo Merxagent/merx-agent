@@ -461,6 +461,11 @@ export default function Home() {
                 : `Every agent built, sold and hired on Merx grows one market on Robinhood Chain, and it is already running. $${TOKEN_SYMBOL} is its token, and it launches soon. Its contract address will be published on this page, in the header and in the footer at launch. Until it appears here, treat any token using the $${TOKEN_SYMBOL} name as unofficial.`}
             </SectionHeading>
             {CONTRACT_ADDRESS && <ContractAddress className="mt-8" full />}
+            <div className="mt-8">
+              <ButtonLink href="/token" variant="secondary">
+                What holding ${TOKEN_SYMBOL} gives you
+              </ButtonLink>
+            </div>
           </div>
           <div data-reveal className="border border-line bg-canvas/80 backdrop-blur" style={{ "--d": "150ms" } as CSSProperties}>
             <div className="flex items-center gap-4 border-b border-line p-6">

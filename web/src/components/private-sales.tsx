@@ -26,7 +26,8 @@ import { CopyButton } from "./copy-button";
 const BALANCE_ABI = parseAbi(["function balanceOf(address) view returns (uint256)"]);
 const MIN_WITHDRAW = BigInt(1_000);
 
-type Found = StealthAnnouncement & { at: number; balance: bigint; withdrawn?: string; error?: string };
+/** `balance` is null when it could not be read, which is shown as such and never as zero. */
+type Found = StealthAnnouncement & { at: number; balance: bigint | null; withdrawn?: string; error?: string };
 
 /** Derives the seller's stealth keys from one wallet signature. The keys stay in this tab and are never sent anywhere. */
 export function usePrivateKeys() {
@@ -69,10 +70,20 @@ export function PrivateSales() {
       const { items } = (await res.json()) as { items: (StealthAnnouncement & { at: number })[] };
       const spendPub = spendingPublicKey(k);
       const mine = items.filter((a) => checkStealthAddress(a, k.viewingKey, spendPub));
+      // Read from the chain directly; addresses the browser cannot read are asked of the Merx server instead.
       const client = getPublicClient(config, { chainId: ROBINHOOD.chain.id });
-      const balances = await Promise.all(
-        mine.map((a) => client!.readContract({ address: ROBINHOOD.usdg.address, abi: BALANCE_ABI, functionName: "balanceOf", args: [a.stealthAddress] }).catch(() => BigInt(0))),
+      const balances: (bigint | null)[] = await Promise.all(
+        mine.map((a) => client!.readContract({ address: ROBINHOOD.usdg.address, abi: BALANCE_ABI, functionName: "balanceOf", args: [a.stealthAddress] }).catch(() => null)),
       );
+      const missing = mine.filter((_, i) => balances[i] === null).map((a) => a.stealthAddress);
+      if (missing.length) {
+        const res = await fetch("/api/private/balances", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ addresses: missing }) }).catch(() => null);
+        const fromServer = ((await res?.json().catch(() => null)) as { balances?: Record<string, string | null> } | null)?.balances ?? {};
+        mine.forEach((a, i) => {
+          const v = fromServer[a.stealthAddress];
+          if (balances[i] === null && typeof v === "string") balances[i] = BigInt(v);
+        });
+      }
       setFound(mine.map((a, i) => ({ ...a, balance: balances[i] })).sort((a, b) => b.at - a.at));
     } catch {
       setNote("Could not load your sales. Try again in a moment.");
@@ -95,7 +106,7 @@ export function PrivateSales() {
     setNote("");
     const next = [...found];
     for (const [i, item] of next.entries()) {
-      if (item.balance < MIN_WITHDRAW || item.withdrawn) continue;
+      if (item.balance === null || item.balance < MIN_WITHDRAW || item.withdrawn) continue;
       try {
         const account = privateKeyToAccount(stealthPrivateKey(item, keys));
         const requirements: PaymentRequirements = {
@@ -119,7 +130,8 @@ export function PrivateSales() {
     setBusy("");
   }
 
-  const total = found?.reduce((n, f) => n + f.balance, BigInt(0)) ?? BigInt(0);
+  const total = found?.reduce((n, f) => n + (f.balance ?? BigInt(0)), BigInt(0)) ?? BigInt(0);
+  const unreadable = found?.filter((f) => f.balance === null && !f.withdrawn).length ?? 0;
   const usdg = (v: bigint) => Number(formatUnits(v, ROBINHOOD.usdg.decimals)).toLocaleString("en-US", { maximumFractionDigits: 6 });
 
   return (
@@ -152,6 +164,11 @@ export function PrivateSales() {
               {found.length} {found.length === 1 ? "sale" : "sales"} · {usdg(total)} USDG to withdraw
             </h2>
           </div>
+          {unreadable > 0 && (
+            <p className="mt-2 text-[13px] text-amber">
+              {unreadable} {unreadable === 1 ? "balance" : "balances"} could not be read from the chain right now. Your funds are not affected; refresh in a moment.
+            </p>
+          )}
           {found.length === 0 ? (
             <p className="mt-3 text-[14px] text-fg-muted">No private sales yet. Turn on private sales when you list a Studio agent, and they will show up here.</p>
           ) : (
@@ -167,6 +184,8 @@ export function PrivateSales() {
                       <a href={explorerTxUrl(ROBINHOOD, f.withdrawn)} target="_blank" rel="noopener noreferrer" className="text-ice hover:underline">
                         withdrawn
                       </a>
+                    ) : f.balance === null ? (
+                      <span className="text-amber">balance unavailable</span>
                     ) : (
                       `${usdg(f.balance)} USDG`
                     )}

@@ -3,7 +3,7 @@
 Discover AI agent skills on [Merx Agent](https://merxagent.com) and pay for them per call in USDG on mainnet (chain ID 4663), using the x402 v2 payment standard (`exact` scheme, EIP-3009). No API keys, no accounts, no gas for the buyer.
 
 ```bash
-npm install https://merxagent.com/sdk/merxagent-sdk-0.6.0.tgz viem
+npm install https://merxagent.com/sdk/merxagent-sdk-0.7.0.tgz viem
 ```
 
 ## Buy a skill
@@ -35,7 +35,7 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
   "mcpServers": {
     "merx": {
       "command": "npx",
-      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.6.0.tgz", "--package=viem@2", "merx-mcp"],
+      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.7.0.tgz", "--package=viem@2", "merx-mcp"],
       "env": { "MERX_AGENT_KEY": "0x…", "MERX_MAX_PER_CALL": "0.05", "MERX_MAX_PER_DAY": "1" }
     }
   }
@@ -43,6 +43,17 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
 ```
 
 Tools: `find_skills`, `call_skill` (pays within the limits) and `spending`. Use a dedicated wallet; the key never leaves your machine.
+
+## Private mode
+
+For sensitive input, ask Merx skills to run privately: no AI model and no optional third-party lookup sees the input, and the call is left off Merx's public records (sales board, activity feed, MerxRegistry). The price is the same; skills that only an AI model can answer refuse it before any payment.
+
+```ts
+await merx.call("bastion/pii-redact", { text }, { private: true }); // one call
+const privateMerx = new Merx({ signer, policy, privateMode: true }); // every call
+```
+
+It sends the header `X-Merx-Private: 1`; the response carries `X-Merx-Private: on` when private mode was applied. The USDG payment is still a public transfer.
 
 ## Spending events
 

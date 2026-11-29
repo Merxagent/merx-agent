@@ -5,7 +5,7 @@ import { formatUnits } from "viem";
 import { Merx, MerxError, type CatalogSkill } from "./client.ts";
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
-const SERVER_INFO = { name: "merx", version: "0.4.0" };
+const SERVER_INFO = { name: "merx", version: "0.7.0" };
 
 type JsonRpcId = string | number | null;
 interface JsonRpcRequest {
@@ -39,6 +39,10 @@ const TOOLS = [
       properties: {
         skill_id: { type: "string", description: "Skill id from find_skills, e.g. 'warden/injection-scan'." },
         input: { type: "object", description: "Input object matching the skill's input schema.", additionalProperties: true },
+        private: {
+          type: "boolean",
+          description: "Private mode: the skill runs without any AI model or third-party lookup and the call stays off Merx's public records. Skills that need an AI model refuse it before any payment.",
+        },
       },
       required: ["skill_id", "input"],
       additionalProperties: false,
@@ -79,7 +83,7 @@ async function callTool(name: string, args: Record<string, unknown>, opts: McpOp
     if (typeof args.skill_id !== "string" || !args.input || typeof args.input !== "object" || Array.isArray(args.input)) {
       return text("skill_id must be a string and input must be an object", true);
     }
-    const result = await opts.merx.call(args.skill_id, args.input);
+    const result = await opts.merx.call(args.skill_id, args.input, { private: args.private === true });
     return text({
       output: result.output,
       paid: result.paid ? `${formatUnits(BigInt(result.paid), 6)} USDG` : null,

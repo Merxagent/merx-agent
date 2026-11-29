@@ -357,6 +357,28 @@ describe("Merx Agent client end-to-end", () => {
     assert.equal(merx.policy.spentToday(), BigInt(2000));
   });
 
+  it("sends the private-mode header on the quote and the paid retry when asked, and never otherwise", async () => {
+    const account = privateKeyToAccount(generatePrivateKey());
+    const chain = newChain();
+    chain.balances.set(account.address.toLowerCase(), BigInt(1_000_000));
+    const { fetchImpl } = wire(chain);
+    const seen: (string | null)[] = [];
+    const spy = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (!String(input).endsWith("/api/v1/skills")) seen.push(new Headers(init?.headers).get("x-merx-private"));
+      return fetchImpl(input, init);
+    }) as typeof fetch;
+    const merx = new Merx({ signer: account, policy: { maxPerCall: "0.01", maxPerDay: "1" }, fetch: spy, baseUrl: "https://merx.test" });
+    await merx.call("warden/injection-scan", { text: "hello" }, { private: true });
+    await merx.call("warden/injection-scan", { text: "hello" });
+    assert.deepEqual(seen, ["1", "1", null, null]);
+
+    seen.length = 0;
+    const always = new Merx({ signer: account, policy: { maxPerCall: "0.01", maxPerDay: "1" }, fetch: spy, baseUrl: "https://merx.test", privateMode: true });
+    await always.call("warden/injection-scan", { text: "hello" });
+    await always.call("warden/injection-scan", { text: "hello" }, { private: false });
+    assert.deepEqual(seen, ["1", "1", null, null]);
+  });
+
   it("refuses paused skills, missing signers and payments over the cap", async () => {
     const account = privateKeyToAccount(generatePrivateKey());
     const chain = newChain();

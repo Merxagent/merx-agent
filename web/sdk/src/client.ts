@@ -4,7 +4,7 @@ import { decodeHeader, encodeHeader, tryDecodeHeader } from "./encoding.ts";
 import { networkByKey, type Network } from "./networks.ts";
 import { PolicyGuard, type SpendingPolicy } from "./policy.ts";
 import type { PaymentRequired, PaymentRequirements, SettleResponse } from "./types.ts";
-import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, X402_VERSION } from "./types.ts";
+import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, HEADER_PRIVATE, X402_VERSION } from "./types.ts";
 import { trimTrailingSlashes } from "./url.ts";
 
 export const DEFAULT_BASE_URL = "https://merxagent.com";
@@ -72,6 +72,11 @@ export interface MerxOptions {
   alertAt?: number;
   /** Called once per UTC day when spending reaches `alertAt` of `policy.maxPerDay`. */
   onBudgetAlert?: (alert: BudgetAlert) => void;
+  /**
+   * Ask Merx skills to run in private mode on every call: no AI model and no third-party lookups see the input, and the
+   * call is left off Merx's public records. Can also be set per call. Sellers outside Merx ignore it.
+   */
+  privateMode?: boolean;
 }
 
 export interface CallResult<T> {
@@ -107,6 +112,7 @@ export class Merx {
   private readonly onPayment?: (event: PaymentEvent) => void;
   private readonly onBudgetAlert?: (alert: BudgetAlert) => void;
   private readonly alertAt: number;
+  private readonly privateMode: boolean;
   private alertedDay: string | null = null;
 
   constructor(options: MerxOptions = {}) {
@@ -120,6 +126,7 @@ export class Merx {
     const alertAt = options.alertAt ?? 0.8;
     if (!(alertAt > 0 && alertAt <= 1)) throw new Error("alertAt must be between 0 and 1");
     this.alertAt = alertAt;
+    this.privateMode = options.privateMode ?? false;
   }
 
   /** Fires the payment event and, at most once per UTC day, the budget alert. Listener errors never break a call. */
@@ -175,11 +182,11 @@ export class Merx {
   }
 
   /** Calls a catalog skill by id ("agent/skill"), paying for it if the seller asks. */
-  async call<T = unknown>(skillId: string, input: unknown, options: { validateOutput?: boolean } = {}): Promise<CallResult<T>> {
+  async call<T = unknown>(skillId: string, input: unknown, options: { validateOutput?: boolean; private?: boolean } = {}): Promise<CallResult<T>> {
     const skill = (await this.catalog()).find((s) => s.id === skillId);
     if (!skill) throw new MerxError("unknown_skill", `No skill with id ${skillId}`);
     if (!skill.live) throw new MerxError("not_live", `${skillId} is not accepting calls right now`);
-    const result = await this.fetchWithPayment<T>(skill.endpoint, input, { agentId: skill.agent });
+    const result = await this.fetchWithPayment<T>(skill.endpoint, input, { agentId: skill.agent, private: options.private });
     if (options.validateOutput !== false) {
       const missing = missingOutputFields(result.output, skill.output);
       if (missing.length) throw new MerxError("schema_violation", `Seller response is missing: ${missing.join(", ")}`);
@@ -188,9 +195,10 @@ export class Merx {
   }
 
   /** POSTs JSON to any x402 endpoint on this network and pays in USDG within the spending policy. */
-  async fetchWithPayment<T = unknown>(url: string, input: unknown, context: { agentId?: string } = {}): Promise<CallResult<T>> {
+  async fetchWithPayment<T = unknown>(url: string, input: unknown, context: { agentId?: string; private?: boolean } = {}): Promise<CallResult<T>> {
+    const privacy: Record<string, string> = (context.private ?? this.privateMode) ? { [HEADER_PRIVATE]: "1" } : {};
     const send = (headers: Record<string, string> = {}) =>
-      this.fetchImpl(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(input ?? {}) });
+      this.fetchImpl(url, { method: "POST", headers: { "content-type": "application/json", ...privacy, ...headers }, body: JSON.stringify(input ?? {}) });
 
     const first = await send();
     if (first.status !== 402) return { output: await this.readOutput<T>(first), receipt: null, paid: null };

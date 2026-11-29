@@ -8,6 +8,8 @@ export const X402_VERSION = 2 as const;
 export const HEADER_PAYMENT_REQUIRED = "PAYMENT-REQUIRED";
 export const HEADER_PAYMENT_SIGNATURE = "PAYMENT-SIGNATURE";
 export const HEADER_PAYMENT_RESPONSE = "PAYMENT-RESPONSE";
+/** Merx extension: "1" asks a Merx skill to run in private mode (no AI model, no third-party lookups, off public records). */
+export const HEADER_PRIVATE = "X-Merx-Private";
 
 export interface ResourceInfo {
   url: string;

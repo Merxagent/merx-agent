@@ -4,7 +4,7 @@ import type { Facilitator } from "./facilitator.ts";
 import type { Network } from "./networks.ts";
 import { isPrivatePayee, privateQuote, stealthExtra, type PrivatePayee } from "./private.ts";
 import type { Address, PaymentPayload, PaymentRequired, PaymentRequirements, ResourceInfo, SettleResponse } from "./types.ts";
-import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, X402_VERSION } from "./types.ts";
+import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, HEADER_PRIVATE, X402_VERSION } from "./types.ts";
 
 export type Validation<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -30,8 +30,8 @@ export interface PaidSkill<I, O> {
 export const CORS_HEADERS: Record<string, string> = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, OPTIONS",
-  "access-control-allow-headers": `content-type, ${HEADER_PAYMENT_SIGNATURE.toLowerCase()}`,
-  "access-control-expose-headers": `${HEADER_PAYMENT_REQUIRED}, ${HEADER_PAYMENT_RESPONSE}`,
+  "access-control-allow-headers": `content-type, ${HEADER_PAYMENT_SIGNATURE.toLowerCase()}, ${HEADER_PRIVATE.toLowerCase()}`,
+  "access-control-expose-headers": `${HEADER_PAYMENT_REQUIRED}, ${HEADER_PAYMENT_RESPONSE}, ${HEADER_PRIVATE}`,
 };
 
 export interface QuoteParams {

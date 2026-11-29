@@ -1,5 +1,7 @@
+import { trimTrailingSlashes } from "../../sdk/src/url.ts";
+
 // Set NEXT_PUBLIC_SITE_URL at build time (it is inlined into client code) to serve the site from another address.
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://merxagent.com").replace(/\/+$/, "");
+export const SITE_URL = trimTrailingSlashes(process.env.NEXT_PUBLIC_SITE_URL || "https://merxagent.com");
 
 /**
  * The $MERX token contract on chain 4663, set at build time with NEXT_PUBLIC_MERX_TOKEN_ADDRESS. Null until launch:

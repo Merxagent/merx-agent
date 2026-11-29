@@ -10,6 +10,7 @@ import { getAddress, isAddress, isHex, recoverMessageAddress, type Address, type
 import { decodeHeader } from "../../sdk/src/encoding.ts";
 import { listingMessage, removalMessage } from "./listing-message.ts";
 import { MERX_SPLITTER } from "./contracts.ts";
+import { trimDecimalZeros } from "./decimal.ts";
 import { hostedSeller } from "./private-sales.ts";
 import { readJson, updateDoc } from "./store.ts";
 
@@ -153,7 +154,7 @@ export async function checkQuote(endpoint: string, sampleInput: unknown, payTo: 
 
 const units = (u: bigint) => {
   const s = u.toString().padStart(7, "0");
-  return `${s.slice(0, -6)}.${s.slice(-6)}`.replace(/\.?0+$/, "");
+  return trimDecimalZeros(`${s.slice(0, -6)}.${s.slice(-6)}`);
 };
 
 export interface ListingDeps {

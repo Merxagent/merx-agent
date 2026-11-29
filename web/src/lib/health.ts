@@ -72,7 +72,7 @@ export async function recordSample(results: Results, now = Date.now()): Promise<
       t.total += 1;
       if (up) t.up += 1;
     }
-    const keep = Object.keys(s.days).sort().slice(-KEEP_DAYS);
+    const keep = Object.keys(s.days).sort((a, b) => a.localeCompare(b)).slice(-KEEP_DAYS);
     s.days = Object.fromEntries(keep.map((d) => [d, s.days[d]]));
     s.since = s.since && keep.includes(s.since) ? s.since : keep[0];
     s.last = { at: now, results };
@@ -86,7 +86,7 @@ export const loadHealth = () => readJson<HealthSummary>(HEALTH_DOC, EMPTY_SUMMAR
 
 /** Uptime over the days that have samples, as a percentage with two decimals, or null without data. */
 export function uptimePercent(summary: HealthSummary, key: string, days = 30): number | null {
-  const recent = Object.keys(summary.days).sort().slice(-days);
+  const recent = Object.keys(summary.days).sort((a, b) => a.localeCompare(b)).slice(-days);
   let up = 0;
   let total = 0;
   for (const d of recent) {

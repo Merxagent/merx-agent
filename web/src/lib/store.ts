@@ -3,7 +3,7 @@
 // Writes are conditional (ETag = content hash) and serialized per document, so concurrent updates never lose data.
 // This assumes one Node.js process owns DATA_DIR, which is how a Hostinger Node.js app runs.
 
-import { createHash } from "node:crypto";
+import { createHash, randomInt, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -83,7 +83,7 @@ async function write(doc: string, body: string, etag: string | null) {
     }
     await mkdir(path.dirname(file), { recursive: true });
     // Write to a temporary file first and rename it over the document, so a crash never leaves half a file.
-    const tmp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+    const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
     await writeFile(tmp, body, "utf8");
     await replaceFile(tmp, file);
   });
@@ -121,7 +121,7 @@ export async function updateDoc<T>(path: string, fallback: T, change: (current: 
       return next;
     } catch (e) {
       if (!isConflict(e)) throw e;
-      await new Promise((r) => setTimeout(r, 50 + Math.random() * 150 * (i + 1)));
+      await new Promise((r) => setTimeout(r, 50 + randomInt(150 * (i + 1))));
     }
   }
   throw new Error("The store is busy; please try again.");

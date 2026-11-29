@@ -3,7 +3,8 @@ FROM node:26.13.1-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# Install scripts are skipped: the native add-ons that have them fall back to prebuilt or pure-JS code.
+RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY . .
 # Tests expect the default site URL, so they run before it is overridden.
 RUN npm test

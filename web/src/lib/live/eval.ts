@@ -99,7 +99,7 @@ export async function runEval(ai: AiContext, concurrency = 3): Promise<EvalRepor
 
   return {
     at: new Date().toISOString(),
-    models: [...models].sort(),
+    models: [...models].sort((a, b) => a.localeCompare(b)),
     warden: { rules: wardenScores(wardenRows, (r) => r.rules), hybrid: wardenScores(wardenRows, (r) => r.hybrid), rows: wardenRows },
     pulse: {
       rules: score(pulseRows.map((r) => r.rules === r.expected)),

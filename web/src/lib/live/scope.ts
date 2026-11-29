@@ -14,6 +14,7 @@ import {
   type Log,
   type PublicClient,
 } from "viem";
+import { trimDecimalZeros } from "../decimal.ts";
 
 type Reader = Pick<PublicClient, "getTransaction" | "getTransactionReceipt" | "getBlock" | "readContract" | "getCode" | "getStorageAt">;
 
@@ -81,7 +82,7 @@ export function onlyReverts<T>(fallback: T) {
 }
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const trim = (v: string) => (v.includes(".") ? v.replace(/\.?0+$/, "") : v);
+const trim = trimDecimalZeros;
 
 interface TokenMeta {
   symbol: string;

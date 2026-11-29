@@ -58,7 +58,7 @@ export function validMnemonic(words: string[]): boolean {
   const bits = indices.map((i) => i!.toString(2).padStart(11, "0")).join("");
   const entBits = (words.length * 11 * 32) / 33;
   const entropy = new Uint8Array(entBits / 8);
-  for (let i = 0; i < entropy.length; i++) entropy[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  for (let i = 0; i < entropy.length; i++) entropy[i] = Number.parseInt(bits.slice(i * 8, i * 8 + 8), 2);
   const hash = sha256(entropy).slice(2);
   const hashBits = BigInt(`0x${hash.slice(0, 2)}`).toString(2).padStart(8, "0");
   return bits.slice(entBits) === hashBits.slice(0, entBits / 32);

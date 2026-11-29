@@ -22,8 +22,8 @@ export function useLatestBlock(intervalMs = 6000): State {
         if (!cancelled && (e as Error).name !== "AbortError") setState({ status: "offline" });
       }
     }
-    poll();
-    const id = setInterval(poll, intervalMs);
+    void poll();
+    const id = setInterval(() => void poll(), intervalMs);
     return () => {
       cancelled = true;
       controller?.abort();

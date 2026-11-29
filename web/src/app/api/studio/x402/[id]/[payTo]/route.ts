@@ -131,7 +131,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/studio/x402
   const recipient = stealth ? stealth.stealthAddress : (seller as Extract<Seller, { kind: "wallet" }>).address;
   const priceUnits = BigInt(Math.round(Number(agent.price) * 1_000_000));
   const marginUnits = BigInt(Math.round(MIN_SELLER_MARGIN * 1_000_000));
-  const fee = [hostedFeeUnits(skillsCost, tier), priceUnits - marginUnits].reduce((a, b) => (a < b ? a : b));
+  // The skills cost, capped so the seller always keeps the minimum margin.
+  const skillsFee = hostedFeeUnits(skillsCost, tier);
+  const fee = skillsFee < priceUnits - marginUnits ? skillsFee : priceUnits - marginUnits;
   const response = await handlePaidRequest(request, {
     price: agent.price,
     payTo: MERX_SPLITTER,

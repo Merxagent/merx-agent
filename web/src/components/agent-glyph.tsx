@@ -20,7 +20,7 @@ const COLORS = Object.values(HOUSE).map((h) => h.color);
 type Glyph = "shield" | "wave" | "bars" | "lock" | "lens" | "plus" | "trend" | "book" | "signal" | "diamond";
 
 function shade(hex: string, amount: number) {
-  const n = parseInt(hex.slice(1), 16);
+  const n = Number.parseInt(hex.slice(1), 16);
   const mix = (c: number) => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount));
   const r = mix((n >> 16) & 255);
   const g = mix((n >> 8) & 255);
@@ -29,7 +29,7 @@ function shade(hex: string, amount: number) {
 }
 
 // Symbols drawn in a unit square (0..1); the top face's matrix lays them flat on the block.
-function Symbol({ glyph }: { glyph: Glyph }) {
+function GlyphMark({ glyph }: { glyph: Glyph }) {
   const s = { fill: "none", stroke: "#0b0b0c", strokeWidth: 1.5, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, vectorEffect: "non-scaling-stroke" as const };
   switch (glyph) {
     case "shield":
@@ -106,7 +106,7 @@ export function AgentGlyph({ id, size = 36, className = "" }: { id: string; size
       <path d="M4 10 L16 3 L28 10" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="0.6" />
       <path d="M16 17 V30" stroke="#000000" strokeOpacity="0.2" strokeWidth="0.6" />
       <g className="agent-sigil" transform="matrix(11 0 0 7.4 10.5 6.3)">
-        <Symbol glyph={glyph} />
+        <GlyphMark glyph={glyph} />
       </g>
     </svg>
   );

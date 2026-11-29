@@ -251,7 +251,7 @@ async function pypiTrust(name: string): Promise<Facts> {
     .flat()
     .map((f) => f.upload_time_iso_8601)
     .filter((t): t is string => !!t)
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   const stats = await fetchJson<{ data?: { last_week?: number } }>(`https://pypistats.org/api/packages/${encodeURIComponent(name.toLowerCase())}/recent`, { allow404: true }).catch(() => null);
   const urls = doc.info.project_urls ?? {};
   const repo = Object.values(urls).find((u) => /github\.com|gitlab\.com|bitbucket\.org|codeberg\.org/.test(u)) ?? doc.info.home_page ?? null;

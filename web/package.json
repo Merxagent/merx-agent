@@ -8,6 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typegen": "next typegen",
+    "typecheck": "tsc --noEmit",
     "test": "node --test sdk/test/*.test.ts src/lib/*.test.ts src/lib/live/*.test.ts",
     "build:sdk": "node -e \"require('fs').rmSync('sdk/dist',{recursive:true,force:true})\" && tsc -p sdk/tsconfig.build.json && cd sdk && npm pack --pack-destination ../public/sdk"
   },

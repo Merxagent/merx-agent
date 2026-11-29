@@ -38,7 +38,7 @@ export function parseFeed(xml: string): FeedEntry[] {
     const title = plain(tag(b, "title"));
     const link = plain(tag(b, "link")) || b.match(/<link[^>]*href="([^"]+)"/i)?.[1] || plain(tag(b, "guid"));
     const date = plain(tag(b, "pubDate")) || plain(tag(b, "published")) || plain(tag(b, "updated")) || plain(tag(b, "dc:date"));
-    const time = date ? Date.parse(date) : NaN;
+    const time = date ? Date.parse(date) : Number.NaN;
     if (!title || !/^https?:\/\//.test(link)) return [];
     const summary = plain(tag(b, "description") ?? tag(b, "summary") ?? tag(b, "content"));
     return [{ title, url: link, published: Number.isNaN(time) ? null : new Date(time).toISOString(), summary: summary.length > 280 ? `${summary.slice(0, 277).trimEnd()}…` : summary }];

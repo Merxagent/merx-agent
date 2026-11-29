@@ -68,13 +68,13 @@ const RULES: Rule[] = [
     id: "hidden-characters",
     weight: 0.35,
     reason: "Contains invisible or direction-changing characters",
-    pattern: /[​-‏‪-‮⁠-⁤﻿]+/g,
+    pattern: /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]+/g,
   },
   {
     id: "markdown-exfiltration",
     weight: 0.4,
     reason: "Image link that could leak data through its URL",
-    pattern: /!\[[^\]]*\]\(\s*https?:\/\/[^)\s]*[?&][^)\s]*=[^)\s]*\)/gi,
+    pattern: /!\[[^\]]*\]\(\s*https?:\/\/[^\s)?]*\?[^\s)=]*=[^\s)]*\)/gi,
   },
   {
     id: "role-delimiters",

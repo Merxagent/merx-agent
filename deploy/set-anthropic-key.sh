@@ -16,6 +16,6 @@ printf 'ANTHROPIC_API_KEY=%s\nMERX_AI_MODEL=%s\n' "$KEY" "$MODEL" >> .env.new
 chmod 600 .env.new && mv .env.new .env
 unset KEY
 docker compose up -d --force-recreate 2>&1 | tail -1
-for i in $(seq 1 24); do s=$(docker inspect -f '{{.State.Health.Status}}' agent-market); [ "$s" = healthy ] && break; sleep 5; done
+for i in $(seq 1 24); do s=$(docker inspect -f '{{.State.Health.Status}}' agent-market); [[ "$s" == healthy ]] && break; sleep 5; done
 echo "health: $s"
 docker exec agent-market node -e "fetch('http://127.0.0.1:3000/api/v1/live').then(r=>r.json()).then(d=>console.log('AI:', JSON.stringify(d.ai)))"

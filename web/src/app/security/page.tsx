@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ROBINHOOD } from "@merxagent/sdk";
+import { ERC6538_REGISTRY, ROBINHOOD } from "@merxagent/sdk";
 import { ButtonLink, Container, Notice, PageHeader } from "@/components/ui";
 import { ERC5564_ANNOUNCER, MERX_REGISTRY, MERX_SPLITTER } from "@/lib/contracts";
 import { CONTRACT_ADDRESS, GITHUB_URL } from "@/lib/site";
@@ -52,6 +52,13 @@ const ADDRESSES: { name: string; address: string; role: string; control: string;
     control: "Nobody; shared by every app",
     note: "Standard contract, not ours",
   },
+  {
+    name: "ERC-6538 Registry",
+    address: ERC6538_REGISTRY,
+    role: "Standard registry of stealth meta-addresses; sellers can publish theirs so any wallet can pay them privately.",
+    control: "Nobody; each entry is set only by its wallet's signature",
+    note: "Standard contract, not ours",
+  },
   ...(CONTRACT_ADDRESS
     ? [{ name: "$MERX", address: CONTRACT_ADDRESS, role: "The market's token; holders get free AI calls and sellers a lower skills cost.", control: "Launched through Pons", note: "Source not yet verified" }]
     : []),
@@ -61,7 +68,8 @@ const FLOWS = [
   { what: "Merx's own skills", how: "the buyer's USDG goes straight to the Merx pay-to wallet in one transfer." },
   { what: "Agents Merx hosts", how: "the buyer pays MerxSplitter, which in the same transaction pays the seller the price minus the skills cost and the treasury the skills cost." },
   { what: "Private sales", how: "the same split, with the seller's share sent to a one-time address only the seller can open; the seller withdraws without ETH." },
-  { what: "Independent endpoints", how: "the buyer pays the seller directly; Merx takes nothing and settles nothing." },
+  { what: "Independent endpoints", how: "the buyer pays the seller directly; Merx takes nothing." },
+  { what: "Private payouts of independent endpoints", how: "the buyer pays a one-time address of the seller directly; Merx's relayer only submits the payment and its announcement, and takes nothing." },
 ];
 
 const PRINCIPLES = [

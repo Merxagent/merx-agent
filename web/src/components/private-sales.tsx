@@ -4,6 +4,8 @@ import {
   checkStealthAddress,
   createPaymentPayload,
   explorerTxUrl,
+  parseStealthMetaAddress,
+  registryEntryTypedData,
   ROBINHOOD,
   spendingPublicKey,
   stealthKeysFromSignature,
@@ -15,11 +17,11 @@ import {
   type StealthKeys,
 } from "@merxagent/sdk";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { formatUnits, getAddress, isAddress, parseAbi, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { useAccount, useConfig } from "wagmi";
-import { getPublicClient, signMessage } from "wagmi/actions";
+import { getPublicClient, signMessage, signTypedData } from "wagmi/actions";
 import { explorerAddressUrl } from "@/lib/chain";
 import { CopyButton } from "./copy-button";
 
@@ -153,6 +155,7 @@ export function PrivateSales() {
               <code className="min-w-0 flex-1 break-all border border-line bg-canvas px-3 py-2 font-mono text-[11px] text-fg-muted">{metaAddress}</code>
               <CopyButton text={metaAddress} />
             </div>
+            {address && <RegistryEntry address={address} metaAddress={metaAddress} />}
           </div>
         )}
       </section>
@@ -213,6 +216,88 @@ export function PrivateSales() {
         </section>
       )}
       {note && <p className="text-[13px] text-danger">{note}</p>}
+    </div>
+  );
+}
+
+type RegistryState = { status: "loading" | "none" | "published" | "different" | "unavailable"; nonce?: string };
+
+/**
+ * Publishes the meta-address in the standard ERC-6538 registry, so any wallet or app that supports it can pay this
+ * seller privately by looking up their wallet. The wallet signs the registry's entry; the Merx relayer pays the gas.
+ */
+function RegistryEntry({ address, metaAddress }: { address: Address; metaAddress: string }) {
+  const config = useConfig();
+  const [state, setState] = useState<RegistryState>({ status: "loading" });
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ tx?: string; error?: string }>({});
+
+  useEffect(() => {
+    let live = true;
+    fetch(`/api/private/registry?address=${address}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: { metaAddress: string | null; nonce: string } | null) => {
+        if (!live) return;
+        if (!b) return setState({ status: "unavailable" });
+        setState({ status: !b.metaAddress ? "none" : b.metaAddress === metaAddress.toLowerCase() ? "published" : "different", nonce: b.nonce });
+      })
+      .catch(() => live && setState({ status: "unavailable" }));
+    return () => {
+      live = false;
+    };
+  }, [address, metaAddress]);
+
+  async function publish() {
+    const meta = parseStealthMetaAddress(metaAddress);
+    if (!meta || state.nonce === undefined) return;
+    setBusy(true);
+    setResult({});
+    try {
+      const typed = registryEntryTypedData(meta, BigInt(state.nonce), ROBINHOOD.chain.id);
+      const signature = await signTypedData(config, { account: address, ...typed });
+      const res = await fetch("/api/private/registry", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ registrant: address, metaAddress, signature }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.detail ?? body.error ?? "The registry did not accept the update.");
+      setResult({ tx: body.transaction ?? undefined });
+      setState((s) => ({ ...s, status: "published" }));
+    } catch (e) {
+      const message = (e as Error).message;
+      setResult({ error: message.includes("User rejected") ? "You cancelled the signature. Nothing was changed." : message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 border-t border-line pt-4">
+      <p className="text-[13px] text-fg">On-chain registry (ERC-6538)</p>
+      <p className="mt-1 max-w-2xl text-[12px] leading-relaxed text-fg-muted">
+        Publish this address in the standard registry so any wallet or app that supports it can pay you privately from your wallet address alone.
+        It shows publicly that this wallet has a private receiving address. It does not reveal any of your sales. Merx pays the gas.
+      </p>
+      {state.status === "published" ? (
+        <p className="mt-2 text-[12px] text-ice">
+          Published.{" "}
+          {result.tx && (
+            <a href={explorerTxUrl(ROBINHOOD, result.tx)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+              View transaction
+            </a>
+          )}
+        </p>
+      ) : state.status === "loading" ? (
+        <p className="mt-2 text-[12px] text-fg-subtle">Checking the registry…</p>
+      ) : state.status === "unavailable" ? (
+        <p className="mt-2 text-[12px] text-amber">The registry could not be read right now. Try again in a moment.</p>
+      ) : (
+        <button type="button" onClick={publish} disabled={busy} className="mt-3 h-9 border border-line px-3 text-[13px] text-fg hover:border-fg-subtle disabled:opacity-60">
+          {busy ? "Publishing…" : state.status === "different" ? "Replace the address in the registry" : "Publish to the registry"}
+        </button>
+      )}
+      {result.error && <p className="mt-2 text-[12px] text-danger">{result.error}</p>}
     </div>
   );
 }

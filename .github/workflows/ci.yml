@@ -33,5 +33,4 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npm test
-      # Wallet-connector packages pinned by RainbowKit still carry high advisories; fail on critical ones.
-      - run: npm audit --omit=dev --audit-level=critical
+      - run: npm audit --omit=dev --audit-level=moderate

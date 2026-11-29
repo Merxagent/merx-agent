@@ -30,6 +30,6 @@ We reply within three working days, keep you updated until the issue is fixed, a
 
 Good-faith research that follows this policy, avoids privacy violations and service disruption, uses only your own wallets and funds, and gives us reasonable time to fix before disclosure will not be pursued legally by Merx Agent.
 
-## Known advisories
+## Dependencies
 
-`npm audit` reports high-severity advisories in the wallet-connector packages that RainbowKit pins (WalletConnect, Reown AppKit, MetaMask SDK, and an older zod inside them). They run in the visitor's browser to connect a wallet; none of them handles payments on the server. They will be upgraded as soon as RainbowKit supports wagmi 3. CI fails on any critical advisory.
+`npm audit` reports no known vulnerabilities. The wallet connectors pinned by RainbowKit pulled in old versions of `zod`, `uuid` and `decode-uri-component` with published advisories; `web/package.json` overrides them to the patched releases. CI fails on any new critical advisory, and Dependabot opens security fixes as soon as they are published.

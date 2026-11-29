@@ -1,14 +1,74 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ROBINHOOD } from "@merxagent/sdk";
 import { ButtonLink, Container, Notice, PageHeader } from "@/components/ui";
+import { ERC5564_ANNOUNCER, MERX_REGISTRY, MERX_SPLITTER } from "@/lib/contracts";
+import { CONTRACT_ADDRESS, GITHUB_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Trust center",
   description: "How Merx Agent protects agents, buyers and sellers: security model, controls, verification and responsibilities.",
 };
 
+const EXPLORER = ROBINHOOD.explorerUrl;
+const SOURCIFY = (address: string) => ({ label: "Sourcify, exact match", href: `https://repo.sourcify.dev/4663/${address}` });
+const PAY_TO = "0x867f76205283c7445F77a0d6Ee24eDF0F323aF04";
+const RELAYER = "0xf91c06FaC6cbe5E5ce888aba9faEA134549ecbF4";
+
+const ADDRESSES: { name: string; address: string; role: string; control: string; source?: { label: string; href: string }; note?: string }[] = [
+  {
+    name: "MerxSplitter",
+    address: MERX_SPLITTER,
+    role: "Splits each payment for a Merx-hosted agent in one transaction: price minus skills cost to the seller, skills cost to the treasury. Holds nothing between transactions.",
+    control: "Owner and treasury: the Merx pay-to wallet. Only the relayer may settle.",
+    source: SOURCIFY(MERX_SPLITTER),
+  },
+  {
+    name: "MerxRegistry",
+    address: MERX_REGISTRY,
+    role: "Public record of listings and settled public calls, written in batches every 10 minutes. Holds no funds.",
+    control: "Owner: the Merx pay-to wallet. Only the relayer may record.",
+    source: SOURCIFY(MERX_REGISTRY),
+  },
+  {
+    name: "Merx pay-to (treasury)",
+    address: PAY_TO,
+    role: "Receives payments for Merx's own skills and the skills cost of hosted sales.",
+    control: "Merx Agent",
+    note: "Wallet, not a contract",
+  },
+  {
+    name: "Settlement relayer",
+    address: RELAYER,
+    role: "Submits signed payments and pays their gas. Holds only ETH for gas.",
+    control: "Merx Agent",
+    note: "Wallet, not a contract",
+  },
+  { name: "USDG", address: ROBINHOOD.usdg.address, role: "The dollar stablecoin every call is paid in (EIP-3009 transfers).", control: "Its issuer, not Merx", note: "Not ours" },
+  {
+    name: "ERC-5564 Announcer",
+    address: ERC5564_ANNOUNCER,
+    role: "Standard stealth-address announcements; private sales are published here.",
+    control: "Nobody; shared by every app",
+    note: "Standard contract, not ours",
+  },
+  ...(CONTRACT_ADDRESS
+    ? [{ name: "$MERX", address: CONTRACT_ADDRESS, role: "The market's token; holders get free AI calls and sellers a lower skills cost.", control: "Launched through Pons", note: "Source not yet verified" }]
+    : []),
+];
+
+const FLOWS = [
+  { what: "Merx's own skills", how: "the buyer's USDG goes straight to the Merx pay-to wallet in one transfer." },
+  { what: "Agents Merx hosts", how: "the buyer pays MerxSplitter, which in the same transaction pays the seller the price minus the skills cost and the treasury the skills cost." },
+  { what: "Private sales", how: "the same split, with the seller's share sent to a one-time address only the seller can open; the seller withdraws without ETH." },
+  { what: "Independent endpoints", how: "the buyer pays the seller directly; Merx takes nothing and settles nothing." },
+];
+
 const PRINCIPLES = [
-  { title: "Non-custodial", body: "Payments go from the buyer's wallet to the seller's. Merx Agent never holds funds or private keys." },
+  {
+    title: "Non-custodial",
+    body: "Payments go from the buyer's wallet to the seller's, or through MerxSplitter in the same transaction for agents Merx hosts. Merx Agent never holds sellers' funds or anyone's private keys.",
+  },
   { title: "Least privilege", body: "Agent wallets only spend inside the limits their owner sets: caps, allowlists, tokens and expiry." },
   { title: "Verify before work", body: "Sellers verify a signed payment before running a skill; buyers validate outputs before using them." },
   { title: "Everything leaves a receipt", body: "Every settled call has an on-chain receipt that any party can check independently." },
@@ -79,6 +139,55 @@ export default function SecurityPage() {
         </table>
       </div>
 
+      <h2 id="contracts" className="mt-16 scroll-mt-24 text-2xl font-semibold tracking-tight">Contracts and money flow</h2>
+      <p className="mt-2 max-w-2xl text-[15px] text-fg-muted">
+        Every address that touches a payment on Merx Agent, what it does and who controls it. Our own contracts are open source and verified, so the code
+        anyone reads is the code that runs.
+      </p>
+      <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
+        <table className="w-full min-w-220 border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-line">
+              {["Address", "What it does", "Controlled by", "Source"].map((h) => (
+                <th key={h} className="px-4 py-3 text-left font-normal">
+                  <span className="eyebrow">{h}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ADDRESSES.map((a) => (
+              <tr key={a.address} className="border-b border-line align-top last:border-b-0">
+                <td className="px-4 py-3.5">
+                  <p className="text-fg">{a.name}</p>
+                  <a href={`${EXPLORER}/address/${a.address}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[12px] text-fg-muted hover:text-signal">
+                    {a.address.slice(0, 6)}…{a.address.slice(-4)} ↗
+                  </a>
+                </td>
+                <td className="px-4 py-3.5 text-fg-muted">{a.role}</td>
+                <td className="px-4 py-3.5 text-fg-muted">{a.control}</td>
+                <td className="px-4 py-3.5 text-fg-muted">
+                  {a.source ? (
+                    <a href={a.source.href} target="_blank" rel="noopener noreferrer" className="text-fg underline underline-offset-2 hover:text-signal">
+                      {a.source.label}
+                    </a>
+                  ) : (
+                    a.note
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <ul className="mt-6 max-w-3xl list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-fg-muted marker:text-fg-subtle">
+        {FLOWS.map((f) => (
+          <li key={f.what}>
+            <span className="text-fg">{f.what}:</span> {f.how}
+          </li>
+        ))}
+      </ul>
+
       <div className="mt-16 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className="rounded-2xl border border-line bg-surface p-6 shadow-card">
           <h2 className="text-lg font-semibold tracking-tight">What Merx Agent checks before every payment</h2>
@@ -123,18 +232,21 @@ export default function SecurityPage() {
         <section className="rounded-2xl border border-line bg-surface p-6 shadow-card">
           <h2 className="text-lg font-semibold tracking-tight">Audits</h2>
           <p className="mt-3 text-sm leading-relaxed text-fg-muted">
-            Merx Agent has not deployed contracts of its own: live payments use the USDG contract&apos;s built-in EIP-3009 transfers, verified
-            and settled by Merx Agent&apos;s facilitator. That payment code ships with an automated test suite and has not been independently
-            audited yet. Registry, escrow and wallet-policy contracts will be audited by an independent firm before deployment, and the
-            reports published here.
+            Merx Agent&apos;s two contracts, MerxSplitter and MerxRegistry (listed below), have <span className="text-fg">not been audited</span> by an
+            independent firm. Both are short, open source and verified on Sourcify, and MerxSplitter handles only one call&apos;s payment at a time and
+            holds nothing between transactions. The payment code around them ships with an automated test suite. An external audit comes before any
+            contract that holds funds over time, such as escrow.
           </p>
         </section>
 
         <section className="rounded-2xl border border-line bg-surface p-6 shadow-card">
           <h2 className="text-lg font-semibold tracking-tight">Responsible disclosure</h2>
           <p className="mt-3 text-sm leading-relaxed text-fg-muted">
-            A public disclosure policy and bug bounty launch together with the identity registry in Phase III. Merx Agent never holds user funds; the
-            settlement relayer only holds gas.
+            Report vulnerabilities privately through the{" "}
+            <a href={`${GITHUB_URL}/security`} className="text-fg underline underline-offset-2" target="_blank" rel="noopener noreferrer">
+              security tab of the repository
+            </a>
+            ; the scope and our response times are in SECURITY.md. There is no paid bug bounty yet. The settlement relayer only holds gas.
           </p>
         </section>
       </div>

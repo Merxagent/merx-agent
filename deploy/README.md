@@ -8,7 +8,8 @@ Merx Agent runs as one Docker container behind a Traefik proxy (here, the one Co
 | `/opt/agent-market/compose.yml` | this folder's `compose.yml`: container, Traefik routing, build args |
 | `/opt/agent-market/.env` | runtime settings and secrets (see `web/README.md`); never committed |
 | `/opt/agent-market/data` | the JSON data store, mounted at `/data`; back it up |
-| `/etc/cron.d/agent-market` | `cron.d-agent-market`: the health job every 10 minutes |
+| `/etc/cron.d/agent-market` | `cron.d-agent-market`: the health job every 10 minutes and the daily backup |
+| `/opt/agent-market/backups` | `backup-data.sh`: a snapshot of `data/` every day at 03:17 UTC, kept 30 days |
 
 ## Redeploy
 

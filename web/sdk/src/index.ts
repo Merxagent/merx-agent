@@ -22,3 +22,4 @@ export {
   STEALTH_SCHEME_ID,
 } from "./stealth.ts";
 export type { StealthAnnouncement, StealthKeys, StealthMeta } from "./stealth.ts";
+export { ERC5564_ANNOUNCER, ERC6538_ABI, ERC6538_REGISTRY, lookupMetaAddress, metaAddressBytes, registryEntryTypedData } from "./private.ts";

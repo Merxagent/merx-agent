@@ -2,6 +2,7 @@ import { getAddress, parseUnits } from "viem";
 import { decodeHeader, encodeHeader } from "./encoding.ts";
 import type { Facilitator } from "./facilitator.ts";
 import type { Network } from "./networks.ts";
+import { isPrivatePayee, privateQuote, stealthExtra, type PrivatePayee } from "./private.ts";
 import type { Address, PaymentPayload, PaymentRequired, PaymentRequirements, ResourceInfo, SettleResponse } from "./types.ts";
 import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, X402_VERSION } from "./types.ts";
 
@@ -13,7 +14,8 @@ export interface PaidSkill<I, O> {
    * (for example per 1,000 characters). It must return the same price for the same input.
    */
   price: string | ((input: I) => string);
-  payTo: Address;
+  /** A wallet address, or `privatePayee(...)` to be paid at a fresh one-time address on every call. */
+  payTo: Address | PrivatePayee;
   network: Network;
   resource: ResourceInfo;
   facilitator: Facilitator;
@@ -88,22 +90,38 @@ export async function handlePaidRequest<I, O>(request: Request, skill: PaidSkill
   const input = skill.validate(body);
   if (!input.ok) return json(400, { error: "invalid_input", detail: input.error });
 
+  const header = request.headers.get(HEADER_PAYMENT_SIGNATURE);
+  let payload: PaymentPayload | null = null;
+  let malformed = false;
+  if (header) {
+    try {
+      payload = decodeHeader<PaymentPayload>(header);
+    } catch {
+      malformed = true;
+    }
+  }
+
   let requirements: PaymentRequirements;
   try {
     const price = typeof skill.price === "function" ? skill.price(input.value) : skill.price;
-    requirements = buildRequirements({ price, payTo: skill.payTo, network: skill.network, maxTimeoutSeconds: skill.maxTimeoutSeconds, extra: skill.extra });
+    // A private quote's address is recomputed from the nonce the buyer echoes back, so quote and payment agree.
+    const quote = isPrivatePayee(skill.payTo)
+      ? privateQuote(skill.payTo.meta, skill.payTo.secret, (payload?.accepted?.extra?.stealth as { nonce?: unknown } | undefined)?.nonce)
+      : null;
+    requirements = buildRequirements({
+      price,
+      payTo: quote ? quote.stealthAddress : (skill.payTo as Address),
+      network: skill.network,
+      maxTimeoutSeconds: skill.maxTimeoutSeconds,
+      extra: quote ? { ...skill.extra, stealth: stealthExtra(quote) } : skill.extra,
+    });
   } catch {
     return json(500, { error: "pricing_failed", detail: "The seller could not price this request. You were not charged." });
   }
-  const header = request.headers.get(HEADER_PAYMENT_SIGNATURE);
-  if (!header) return paymentRequired(skill.resource, requirements, `${HEADER_PAYMENT_SIGNATURE} header is required`);
-
-  let payload: PaymentPayload;
-  try {
-    payload = decodeHeader<PaymentPayload>(header);
-  } catch {
+  if (malformed) {
     return json(400, { error: "invalid_payload" }, { [HEADER_PAYMENT_REQUIRED]: encodeHeader({ x402Version: X402_VERSION, error: "invalid_payload", resource: skill.resource, accepts: [requirements] }) });
   }
+  if (!payload) return paymentRequired(skill.resource, requirements, `${HEADER_PAYMENT_SIGNATURE} header is required`);
 
   const auth = payload?.payload?.authorization;
   const claim = typeof auth?.from === "string" && typeof auth?.nonce === "string" ? `${auth.from.toLowerCase()}:${auth.nonce.toLowerCase()}` : null;

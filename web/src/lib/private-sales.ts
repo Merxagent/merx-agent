@@ -5,18 +5,15 @@
 // The one-time address of a quote is derived from MERX_STEALTH_SECRET and a nonce carried in the quote, so the paid
 // retry recomputes the same address without any stored state, and nobody can make Merx pay to an address of their own.
 
-import { generateStealthAddress, parseStealthMetaAddress, type StealthAnnouncement, type StealthMeta } from "../../sdk/src/stealth.ts";
-import { concatHex, getAddress, isAddress, keccak256, toHex, type Address, type Hex } from "viem";
+import { privateQuote as sdkPrivateQuote, type PrivateQuote } from "../../sdk/src/private.ts";
+import { parseStealthMetaAddress, type StealthAnnouncement, type StealthMeta } from "../../sdk/src/stealth.ts";
+import { getAddress, isAddress, type Address, type Hex } from "viem";
 import { SITE_URL } from "./site.ts";
 import { readJson, updateDoc } from "./store.ts";
 
-const NONCE = /^0x[0-9a-f]{32}$/;
 const MONTH = /^\d{4}-\d{2}$/;
-const N = BigInt("0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141");
 
-export interface PrivateQuote extends StealthAnnouncement {
-  nonce: Hex;
-}
+export type { PrivateQuote };
 
 export interface StoredAnnouncement extends StealthAnnouncement {
   at: number;
@@ -70,11 +67,7 @@ export const metaKey = (meta: StealthMeta) => `${meta.spendingPublicKey}${meta.v
 export function privateQuote(meta: StealthMeta, nonce?: unknown): PrivateQuote {
   const key = secret();
   if (!key) throw new Error("Private sales are not configured");
-  const n = typeof nonce === "string" && NONCE.test(nonce) ? (nonce as Hex) : toHex(crypto.getRandomValues(new Uint8Array(16)));
-  let scalar = BigInt(keccak256(concatHex([key, metaKey(meta) as Hex, n]))) % N;
-  if (scalar === BigInt(0)) scalar = BigInt(1);
-  const ephemeral = `0x${scalar.toString(16).padStart(64, "0")}` as Hex;
-  return { ...generateStealthAddress(meta, ephemeral), nonce: n };
+  return sdkPrivateQuote(meta, key, nonce);
 }
 
 const monthOf = (at: number) => new Date(at).toISOString().slice(0, 7);
@@ -181,4 +174,13 @@ export function announcedBalances(read: BalanceReader, now = Date.now()): Promis
 /** For tests. */
 export function resetBalancesCache() {
   balancesCache = null;
+}
+
+/** The stored announcement of a one-time address, or null when it was never announced. */
+export async function findAnnouncement(address: string): Promise<StoredAnnouncement | null> {
+  const lower = address.toLowerCase();
+  const month = (await readJson<Record<string, string>>(INDEX_DOC, {}))[lower];
+  if (!month) return null;
+  const { items } = await readJson<{ items: StoredAnnouncement[] }>(monthDoc(month), { items: [] });
+  return items.find((x) => x.stealthAddress.toLowerCase() === lower) ?? null;
 }

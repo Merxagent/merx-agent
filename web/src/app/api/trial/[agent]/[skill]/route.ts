@@ -4,6 +4,7 @@ import { getRuntime } from "@/lib/live/runtime";
 import { LIVE_SKILLS } from "@/lib/live/skills";
 import { TRIAL_CALLS_PER_DAY, visitorKey } from "@/lib/live/trial";
 import { runTrial, trialLimiter as limiter } from "@/lib/live/trial-run";
+import { privateContext, wantsPrivate } from "@/lib/buyer-privacy";
 import { corsJson } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +48,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/trial/[agen
   const key = `${agent}/${skill}`;
   if (!LIVE_SKILLS[key]) return corsJson(404, { error: "unknown_skill" });
 
+  const isPrivate = wantsPrivate(request);
+  if (isPrivate && LIVE_SKILLS[key].needsAi) {
+    return corsJson(400, { error: "private_mode_unavailable", detail: "This skill is answered by an AI model, so it cannot run in private mode." });
+  }
+  const context = () => (isPrivate ? privateContext(getRuntime().context) : getRuntime().context);
   const raw = await request.text();
   if (raw.length > 8_192) return corsJson(413, { error: "body_too_large" });
   let body: unknown;
@@ -58,11 +64,11 @@ export async function POST(request: Request, ctx: RouteContext<"/api/trial/[agen
   const holder = await holderOf(request);
   if (holder && holder.remaining > 0) {
     const free = { take: (k: string) => holderCalls.take(k, holder.allowance), refund: (k: string) => holderCalls.refund(k) };
-    const result = await runTrial(key, body, holder.key, () => getRuntime().context, free, "holder", "You have used today's holder calls.");
+    const result = await runTrial(key, body, holder.key, context, free, "holder", "You have used today's holder calls.");
     if (!result.ok) return corsJson(result.status, { error: result.error, ...(result.detail ? { detail: result.detail } : {}) });
     return corsJson(200, result.output, { "x-holder-remaining": String(result.remaining) });
   }
-  const result = await runTrial(key, body, await visitorKey(request), () => getRuntime().context);
+  const result = await runTrial(key, body, await visitorKey(request), context);
   if (!result.ok) return corsJson(result.status, { error: result.error, ...(result.detail ? { detail: result.detail } : {}) });
   return corsJson(200, result.output, { "x-trial-remaining": String(result.remaining) });
 }

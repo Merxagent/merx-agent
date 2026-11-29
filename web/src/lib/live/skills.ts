@@ -54,6 +54,8 @@ export interface LiveSkill<I = unknown, O = unknown> {
   description: string;
   validate(input: unknown): Validation<I>;
   run(input: I, ctx: LiveContext): Promise<O>;
+  /** Answered by an AI model with no rules fallback, so it cannot run in a buyer's private mode. */
+  needsAi?: boolean;
 }
 
 /** The same context with Claude on the free-call budget: trials and Studio test runs never spend the paid budget. */
@@ -436,6 +438,7 @@ const socialSearchSkill: LiveSkill<{ query: string; sort: "top" | "latest"; limi
 const xPulseSkill: LiveSkill<{ query: string; days: number; handles: string[]; limit: number }> = {
   key: "herald/x-pulse",
   price: "0.05",
+  needsAi: true,
   description: "Live crypto and web3 posts from X on a topic, read by Grok: mood, score, themes and the cited posts with their links.",
   validate(input) {
     if (!isObject(input)) return { ok: false, error: "input must be an object" };

@@ -5,6 +5,7 @@ import { getRuntime, liveStatus, settlementReady } from "@/lib/live/runtime";
 import { recordSettledSale } from "@/lib/live/record-sale";
 import { LIVE_SKILLS } from "@/lib/live/skills";
 import { SITE_URL } from "@/lib/site";
+import { markPrivateCall, markResponsePrivate, privateContext, wantsPrivate } from "@/lib/buyer-privacy";
 import { corsJson } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/x402/[agent
   const key = `${agent}/${skill}`;
   const live = LIVE_SKILLS[key];
   if (!live) return corsJson(404, { error: "unknown_skill" });
+  const isPrivate = wantsPrivate(request);
+  if (isPrivate && live.needsAi) {
+    return corsJson(400, { error: "private_mode_unavailable", detail: "This skill is answered by an AI model, so it cannot run in private mode. Nothing was charged." });
+  }
   const runtime = getRuntime();
   if (!runtime.status.enabled || !runtime.status.payTo) {
     return corsJson(503, { error: "payments_not_configured", detail: "Payments for this skill are temporarily unavailable. Nothing was charged." });
@@ -54,10 +59,15 @@ export async function POST(request: Request, ctx: RouteContext<"/api/x402/[agent
     resource: { url: `${SITE_URL}/api/x402/${key}`, description: live.description, mimeType: "application/json" },
     facilitator: runtime.facilitator,
     validate: (input) => live.validate(input),
-    handler: (input) => live.run(input as never, runtime.context),
+    handler: (input) => live.run(input as never, isPrivate ? privateContext(runtime.context) : runtime.context),
   });
-  // Add the sale to the seller dashboard once the response is on its way.
   const settlement = response.ok ? tryDecodeHeader<SettleResponse>(response.headers.get(HEADER_PAYMENT_RESPONSE)) : null;
+  if (isPrivate) {
+    // Remembered before the answer leaves, so nobody can report this payment as a public sale afterwards.
+    if (settlement?.transaction) await markPrivateCall(settlement.transaction).catch(() => undefined);
+    return markResponsePrivate(response);
+  }
+  // Add the sale to the seller dashboard once the response is on its way.
   if (settlement?.transaction) after(() => recordSettledSale(key, settlement.transaction).catch(() => undefined));
   return response;
 }

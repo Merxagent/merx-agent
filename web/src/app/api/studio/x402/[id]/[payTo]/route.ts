@@ -23,6 +23,7 @@ import { announce, metaFromPath, metaKey, privateQuote, privateSalesEnabled, typ
 import { SITE_URL } from "@/lib/site";
 import { runStudio, stepCost } from "@/lib/studio";
 import { loadStudioAgent, STUDIO_SKILLS, studioPaidRunner } from "@/lib/studio-server";
+import { markPrivateCall, markResponsePrivate, privateContext, wantsPrivate } from "@/lib/buyer-privacy";
 import { corsJson } from "@/lib/http";
 
 // A Studio agent as a paid endpoint, hosted by Merx Agent. The buyer pays the agent's price to MerxSplitter, which in
@@ -125,7 +126,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/studio/x402
     }
   }
   // The buyer pays for the skills, so hosted calls use the same AI budget as any paid call, live X search included.
-  const run = studioPaidRunner(() => asTier(runtime.context, "paid"));
+  // In a buyer's private mode the steps run without AI models or third-party lookups.
+  const isPrivate = wantsPrivate(request);
+  const run = studioPaidRunner(() => (isPrivate ? privateContext(runtime.context) : asTier(runtime.context, "paid")));
   // A private quote's address is recomputed from the nonce the buyer echoes back, so quote and payment agree.
   const stealth: PrivateQuote | null = seller.kind === "private" ? privateQuote(seller.meta, (payment?.accepted?.extra?.stealth as { nonce?: unknown } | undefined)?.nonce) : null;
   const recipient = stealth ? stealth.stealthAddress : (seller as Extract<Seller, { kind: "wallet" }>).address;
@@ -174,11 +177,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/studio/x402
   if (stealth && settlement?.transaction) {
     // Private sales are announced for the seller to find, and never added to the public sales board.
     after(() => announce(stealth, settlement.transaction, Date.now(), agent.price).catch(() => undefined));
+  } else if (settlement?.transaction && isPrivate) {
+    await markPrivateCall(settlement.transaction).catch(() => undefined);
   } else if (settlement?.transaction) {
     after(async () => {
       const listing = (await activeListings().catch(() => [])).find((l) => l.endpoint === endpoint);
       if (listing) await recordSettledSale(listing.id, settlement.transaction).catch(() => undefined);
     });
   }
-  return response;
+  return isPrivate ? markResponsePrivate(response) : response;
 }

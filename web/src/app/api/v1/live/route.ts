@@ -2,6 +2,7 @@ import { ROBINHOOD } from "@merxagent/sdk";
 import { formatEther } from "viem";
 import { aiConfig, sharedBrain } from "@/lib/live/ai";
 import { sharedLedger } from "@/lib/live/ai-cost";
+import { privateCallCount } from "@/lib/buyer-privacy";
 import { grokConfig, sharedGrok } from "@/lib/live/grok";
 import { getRuntime, liveStatus, LOW_GAS_SETTLEMENTS, settlementReady, settlementsLeft } from "@/lib/live/runtime";
 import { LIVE_SKILLS } from "@/lib/live/skills";
@@ -17,6 +18,7 @@ export async function GET() {
   const usage = sharedBrain().budget.snapshot();
   const grok = grokConfig();
   const grokBrain = sharedGrok();
+  const privateCalls = await privateCallCount(30).catch(() => null);
   return Response.json(
     {
       enabled: status.enabled,
@@ -43,6 +45,8 @@ export async function GET() {
       },
       // What the AI behind the skills actually cost over the last 7 days, per skill: Claude from its token counts, Grok as billed.
       aiCost: sharedLedger().summary(7),
+      // Paid calls made in buyers' private mode over the last 30 days: the only figure published about them.
+      privateCalls30d: privateCalls,
       skills: Object.values(LIVE_SKILLS).map((k) => ({ id: k.key, price: k.price, endpoint: `${SITE_URL}/api/x402/${k.key}` })),
     },
     { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" } },

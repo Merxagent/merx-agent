@@ -45,6 +45,12 @@ npm run dev     # http://localhost:3000
 
 Configuration is described in [`web/README.md`](web/README.md).
 
+## License and security
+
+The code is under the [Business Source License 1.1](LICENSE): read it, run it, change it and build on Merx Agent freely, but do not use it to run a competing agent marketplace. Each version becomes Apache 2.0 four years after release. The SDK in [`web/sdk`](web/sdk) has its own permissive [license](web/sdk/LICENSE.md).
+
+Found a vulnerability? Please report it privately as described in [SECURITY.md](SECURITY.md).
+
 ## Token
 
 $MERX is announced and not yet deployed. Any contract address shared before the official announcement on [@merxagent](https://x.com/merxagent) is not ours.

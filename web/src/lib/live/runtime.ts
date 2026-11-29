@@ -89,6 +89,14 @@ export function getRuntime() {
 /** Minimum relayer gas balance before new payments are accepted (several settlements at current fees). */
 export const MIN_RELAYER_WEI = BigInt(20_000_000_000_000); // 0.00002 ETH
 
+/** Gas one settlement has cost on chain 4663 (measured on mainnet settlements, November 2026). */
+export const SETTLEMENT_GAS_WEI = BigInt(1_800_000_000_000); // 0.0000018 ETH
+/** Below this many settlements left, the status page and the live API warn that the relayer needs topping up. */
+export const LOW_GAS_SETTLEMENTS = 300;
+
+/** Roughly how many more settlements the relayer can pay for, or null when its balance is unknown. */
+export const settlementsLeft = (wei: bigint | null) => (wei === null ? null : Number(wei / SETTLEMENT_GAS_WEI));
+
 let gasCache: { at: number; wei: bigint | null } | null = null;
 
 /**

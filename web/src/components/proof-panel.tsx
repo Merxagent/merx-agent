@@ -1,7 +1,7 @@
 import { formatEther } from "viem";
 import { explorerAddressUrl, explorerBlockUrl } from "@/lib/chain";
 import { loadHealth } from "@/lib/health";
-import { getRuntime, liveStatus, settlementReady } from "@/lib/live/runtime";
+import { getRuntime, liveStatus, settlementReady, settlementsLeft } from "@/lib/live/runtime";
 import { loadBoard, testBuyers } from "@/lib/sales";
 import { ActivityFeed } from "./activity-feed";
 
@@ -78,7 +78,10 @@ export async function ProofPanel() {
     {
       k: "Payments",
       v: live.enabled ? "open" : "paused",
-      sub: gas.relayerWei !== null ? `relayer gas ${Number(formatEther(gas.relayerWei)).toFixed(5)} ETH` : "settlement relayer",
+      sub:
+        gas.relayerWei !== null
+          ? `relayer gas ${Number(formatEther(gas.relayerWei)).toFixed(5)} ETH · ~${(settlementsLeft(gas.relayerWei) ?? 0).toLocaleString("en-US")} settlements`
+          : "settlement relayer",
       tone: live.enabled ? "text-ice" : "text-amber",
     },
     {

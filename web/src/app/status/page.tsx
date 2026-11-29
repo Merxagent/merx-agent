@@ -9,7 +9,7 @@ import { explorerAddressUrl } from "@/lib/chain";
 import { listedSkills } from "@/lib/data";
 import { shortHex } from "@/lib/format";
 import { loadHealth } from "@/lib/health";
-import { getRuntime, liveStatus, MIN_RELAYER_WEI, settlementReady } from "@/lib/live/runtime";
+import { getRuntime, liveStatus, LOW_GAS_SETTLEMENTS, MIN_RELAYER_WEI, settlementReady, settlementsLeft } from "@/lib/live/runtime";
 
 export const metadata: Metadata = {
   title: "Status",
@@ -56,11 +56,18 @@ async function runChecks(): Promise<{ checks: Check[]; checkedAt: Date; relayer:
   });
 
   const settlement = await settlementReady().catch(() => ({ ready: false, relayerWei: null }));
+  const left = settlementsLeft(settlement.relayerWei);
   checks.push({
     name: "Settlement",
-    detail: `Merx Agent's relayer pays the gas for every settlement; it needs at least ${formatEther(MIN_RELAYER_WEI)} ETH`,
-    state: settlement.relayerWei === null ? "down" : settlement.ready ? "ok" : "warn",
-    value: settlement.relayerWei === null ? "unknown" : `${Number(formatEther(settlement.relayerWei)).toFixed(6)} ETH`,
+    detail:
+      left !== null && left < LOW_GAS_SETTLEMENTS
+        ? `Relayer gas is running low: about ${left.toLocaleString("en-US")} settlements left. It needs topping up with ETH on Robinhood Chain.`
+        : `Merx Agent's relayer pays the gas for every settlement; it needs at least ${formatEther(MIN_RELAYER_WEI)} ETH`,
+    state: settlement.relayerWei === null ? "down" : !settlement.ready ? "warn" : left !== null && left < LOW_GAS_SETTLEMENTS ? "warn" : "ok",
+    value:
+      settlement.relayerWei === null
+        ? "unknown"
+        : `${Number(formatEther(settlement.relayerWei)).toFixed(6)} ETH · ~${(left ?? 0).toLocaleString("en-US")} settlements`,
   });
 
   checks.push({

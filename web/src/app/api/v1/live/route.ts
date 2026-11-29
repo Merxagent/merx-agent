@@ -2,7 +2,7 @@ import { ROBINHOOD } from "@merxagent/sdk";
 import { formatEther } from "viem";
 import { aiConfig, sharedBrain } from "@/lib/live/ai";
 import { grokConfig, sharedGrok } from "@/lib/live/grok";
-import { getRuntime, liveStatus, settlementReady } from "@/lib/live/runtime";
+import { getRuntime, liveStatus, LOW_GAS_SETTLEMENTS, settlementReady, settlementsLeft } from "@/lib/live/runtime";
 import { LIVE_SKILLS } from "@/lib/live/skills";
 import { SITE_URL } from "@/lib/site";
 
@@ -23,7 +23,13 @@ export async function GET() {
       network: ROBINHOOD.caip2,
       asset: { symbol: "USDG", address: ROBINHOOD.usdg.address, decimals: ROBINHOOD.usdg.decimals },
       payTo: status.payTo,
-      settlement: { mode: status.settlement, relayer, relayerGasEth: settlement.relayerWei === null ? null : formatEther(settlement.relayerWei) },
+      settlement: {
+        mode: status.settlement,
+        relayer,
+        relayerGasEth: settlement.relayerWei === null ? null : formatEther(settlement.relayerWei),
+        settlementsLeft: settlementsLeft(settlement.relayerWei),
+        lowGas: (settlementsLeft(settlement.relayerWei) ?? Infinity) < LOW_GAS_SETTLEMENTS,
+      },
       facilitator: `${SITE_URL}/api/facilitator`,
       // Hybrid skills: rules always answer; Claude adds its judgement while this is enabled and the day's calls last.
       ai: { enabled: ai.enabled, model: ai.enabled ? ai.model : null, callsToday: usage.used, dailyLimits: usage.limits },

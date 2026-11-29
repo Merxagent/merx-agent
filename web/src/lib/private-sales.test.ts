@@ -5,7 +5,7 @@ import { checkStealthAddress, parseStealthMetaAddress, spendingPublicKey, stealt
 import { encodeHeader } from "../../sdk/src/encoding.ts";
 import { MERX_SPLITTER } from "./contracts.ts";
 import { checkQuote } from "./listings.ts";
-import { announce, isAnnounced, listAnnouncements, privateEndpointMeta, privateQuote } from "./private-sales.ts";
+import { announce, announcedBalances, isAnnounced, listAnnouncements, privateEndpointMeta, privateQuote, resetBalancesCache } from "./private-sales.ts";
 import { resetMemoryStore } from "./store.ts";
 
 process.env.MERX_STEALTH_SECRET = `0x${"7a".repeat(32)}`;
@@ -41,6 +41,26 @@ describe("private sales", () => {
     const [item] = await listAnnouncements();
     assert.equal(item.transaction, "0xabc");
     assert.equal(await isAnnounced(privateQuote(meta).stealthAddress), false);
+  });
+
+  it("answers balances for every announced address at once, so a request never names a seller's addresses", async () => {
+    resetBalancesCache();
+    const [a, b] = [privateQuote(meta), privateQuote(meta)];
+    await announce(a, "0x1");
+    await announce(b, "0x2");
+    const reads: string[] = [];
+    const read = async (address: string) => {
+      reads.push(address);
+      return address === a.stealthAddress ? BigInt(11_000) : null;
+    };
+    const balances = await announcedBalances(read, 1_000);
+    assert.deepEqual(balances, { [a.stealthAddress]: "11000", [b.stealthAddress]: null });
+    // Within the cache window the chain is not read again.
+    await announcedBalances(read, 20_000);
+    assert.equal(reads.length, 2);
+    await announcedBalances(read, 40_000);
+    assert.equal(reads.length, 4);
+    resetBalancesCache();
   });
 
   it("recognises Merx private endpoints only on this site", () => {

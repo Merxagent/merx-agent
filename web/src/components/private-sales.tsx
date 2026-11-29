@@ -70,14 +70,14 @@ export function PrivateSales() {
       const { items } = (await res.json()) as { items: (StealthAnnouncement & { at: number })[] };
       const spendPub = spendingPublicKey(k);
       const mine = items.filter((a) => checkStealthAddress(a, k.viewingKey, spendPub));
-      // Read from the chain directly; addresses the browser cannot read are asked of the Merx server instead.
+      // Read from the chain directly. If the browser cannot, fetch the balances of every private-sale address from
+      // Merx and pick ours out here: the request names none of them, so Merx cannot tell which ones are this seller's.
       const client = getPublicClient(config, { chainId: ROBINHOOD.chain.id });
       const balances: (bigint | null)[] = await Promise.all(
         mine.map((a) => client!.readContract({ address: ROBINHOOD.usdg.address, abi: BALANCE_ABI, functionName: "balanceOf", args: [a.stealthAddress] }).catch(() => null)),
       );
-      const missing = mine.filter((_, i) => balances[i] === null).map((a) => a.stealthAddress);
-      if (missing.length) {
-        const res = await fetch("/api/private/balances", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ addresses: missing }) }).catch(() => null);
+      if (balances.some((b) => b === null)) {
+        const res = await fetch("/api/private/balances").catch(() => null);
         const fromServer = ((await res?.json().catch(() => null)) as { balances?: Record<string, string | null> } | null)?.balances ?? {};
         mine.forEach((a, i) => {
           const v = fromServer[a.stealthAddress];

@@ -143,3 +143,42 @@ export async function isAnnounced(address: Address): Promise<boolean> {
   const index = await readJson<Record<string, string>>(INDEX_DOC, {});
   return !!index[address.toLowerCase()];
 }
+
+type BalanceReader = (address: Address) => Promise<bigint | null>;
+
+const BALANCES_TTL_MS = 30_000;
+const BALANCE_BATCH = 20;
+let balancesCache: { at: number; value: Promise<Record<string, string | null>> } | null = null;
+
+/**
+ * USDG balances of every announced one-time address, for browsers that cannot reach the chain's RPC. The same list
+ * goes to everyone and each browser picks out its own addresses with the viewing key, so Merx never learns which
+ * addresses belong to the same seller. Cached briefly so a burst of visitors costs one round of reads.
+ */
+export function announcedBalances(read: BalanceReader, now = Date.now()): Promise<Record<string, string | null>> {
+  if (balancesCache && now - balancesCache.at < BALANCES_TTL_MS) return balancesCache.value;
+  const value = (async () => {
+    const addresses = [...new Set((await listAnnouncements()).map((a) => getAddress(a.stealthAddress)))];
+    const balances: Record<string, string | null> = {};
+    for (let i = 0; i < addresses.length; i += BALANCE_BATCH) {
+      await Promise.all(
+        addresses.slice(i, i + BALANCE_BATCH).map(async (address) => {
+          const v = await read(address).catch(() => null);
+          balances[address] = v === null ? null : v.toString();
+        }),
+      );
+    }
+    return balances;
+  })();
+  balancesCache = { at: now, value };
+  // A failed round is not kept, so the next visitor retries.
+  value.catch(() => {
+    if (balancesCache?.value === value) balancesCache = null;
+  });
+  return value;
+}
+
+/** For tests. */
+export function resetBalancesCache() {
+  balancesCache = null;
+}

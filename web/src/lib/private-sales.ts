@@ -6,7 +6,7 @@
 // retry recomputes the same address without any stored state, and nobody can make Merx pay to an address of their own.
 
 import { generateStealthAddress, parseStealthMetaAddress, type StealthAnnouncement, type StealthMeta } from "../../sdk/src/stealth.ts";
-import { concatHex, keccak256, toHex, type Address, type Hex } from "viem";
+import { concatHex, getAddress, isAddress, keccak256, toHex, type Address, type Hex } from "viem";
 import { SITE_URL } from "./site.ts";
 import { readJson, updateDoc } from "./store.ts";
 
@@ -23,6 +23,8 @@ export interface StoredAnnouncement extends StealthAnnouncement {
   transaction: string;
   /** The transaction that published this announcement through the standard ERC-5564 Announcer, once sent. */
   onchainTx?: string;
+  /** What the buyer paid, in USDG, once settled. Only totals across all sellers are ever shown. */
+  amount?: string;
 }
 
 function secret(): Hex | null {
@@ -37,8 +39,11 @@ export function metaFromPath(segment: string): StealthMeta | null {
   return parseStealthMetaAddress(decodeURIComponent(segment));
 }
 
-/** The meta-address of a Merx-hosted private endpoint (…/api/studio/x402/{id}/st:eth:0x…), or null for any other URL. */
-export function privateEndpointMeta(endpoint: string): StealthMeta | null {
+/**
+ * The seller of a Merx-hosted agent endpoint (…/api/studio/x402/{id}/{seller}): a wallet address, or a stealth
+ * meta-address for private sales. Null for any URL that is not a hosted agent on this site.
+ */
+export function hostedSeller(endpoint: string): { kind: "wallet"; address: Address } | { kind: "private"; meta: StealthMeta } | null {
   let url: URL;
   try {
     url = new URL(endpoint);
@@ -47,7 +52,16 @@ export function privateEndpointMeta(endpoint: string): StealthMeta | null {
   }
   if (url.origin !== new URL(SITE_URL).origin) return null;
   const m = url.pathname.match(/^\/api\/studio\/x402\/[a-z0-9]{10}\/([^/]+)$/);
-  return m ? metaFromPath(m[1]) : null;
+  if (!m) return null;
+  if (isAddress(m[1])) return { kind: "wallet", address: getAddress(m[1]) };
+  const meta = metaFromPath(m[1]);
+  return meta ? { kind: "private", meta } : null;
+}
+
+/** The meta-address of a Merx-hosted private endpoint (…/api/studio/x402/{id}/st:eth:0x…), or null for any other URL. */
+export function privateEndpointMeta(endpoint: string): StealthMeta | null {
+  const seller = hostedSeller(endpoint);
+  return seller?.kind === "private" ? seller.meta : null;
 }
 
 export const metaKey = (meta: StealthMeta) => `${meta.spendingPublicKey}${meta.viewingPublicKey.slice(2)}`;
@@ -72,7 +86,7 @@ const INDEX_DOC = "private/index.json";
  * seller has no announcement for; the transaction is filled in once settled. Announcements are public by design:
  * only the seller's viewing key links them to the seller.
  */
-export async function announce(a: StealthAnnouncement, transaction = "", at = Date.now()) {
+export async function announce(a: StealthAnnouncement, transaction = "", at = Date.now(), amount?: string) {
   const address = a.stealthAddress.toLowerCase();
   const index = await readJson<Record<string, string>>(INDEX_DOC, {});
   const month = index[address] ?? monthOf(at);
@@ -81,9 +95,10 @@ export async function announce(a: StealthAnnouncement, transaction = "", at = Da
     if (existing) {
       if (!transaction || existing.transaction) return null;
       existing.transaction = transaction;
+      if (amount) existing.amount = amount;
       return doc;
     }
-    doc.items.push({ stealthAddress: a.stealthAddress, ephemeralPublicKey: a.ephemeralPublicKey, viewTag: a.viewTag, at, transaction });
+    doc.items.push({ stealthAddress: a.stealthAddress, ephemeralPublicKey: a.ephemeralPublicKey, viewTag: a.viewTag, at, transaction, ...(amount ? { amount } : {}) });
     return doc;
   });
   if (!index[address]) await updateDoc<Record<string, string>>(INDEX_DOC, {}, (i) => (i[address] ? null : { ...i, [address]: month }));
@@ -98,6 +113,16 @@ export async function listAnnouncements(from?: string, now = Date.now()): Promis
   }
   const docs = await Promise.all(months.map((m) => readJson<{ items: StoredAnnouncement[] }>(monthDoc(m), { items: [] })));
   return docs.flatMap((d) => d.items);
+}
+
+/**
+ * Totals across every seller's private sales: how many settled and what buyers paid. The market stays verifiable
+ * while no single seller's earnings are shown. Sales from before amounts were recorded count toward `sales` only.
+ */
+export async function privateTotals(): Promise<{ sales: number; volume: string }> {
+  const settled = (await listAnnouncements()).filter((a) => a.transaction);
+  const units = settled.reduce((n, a) => n + Math.round(Number(a.amount ?? 0) * 1_000_000), 0);
+  return { sales: settled.length, volume: (units / 1_000_000).toFixed(3) };
 }
 
 /** Notes that an announcement is now published on-chain, so it is not sent again. */

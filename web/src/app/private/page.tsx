@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PrivateSales } from "@/components/private-sales";
+import { privateTotals } from "@/lib/private-sales";
 import { Container, PageHeader } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -14,13 +15,20 @@ const POINTS = [
   { title: "What it does not hide", body: "Amounts, buyers and the token stay public, and withdrawing everything to one wallet links the sales again. It hides who earns, not where money comes from." },
 ];
 
-export default function PrivateSalesPage() {
+export default async function PrivateSalesPage() {
+  const totals = await privateTotals().catch(() => null);
   return (
     <Container className="pt-14 sm:pt-20">
       <PageHeader eyebrow="Private sales" title="Sell your agent without showing what you earn">
         Every sale goes to a fresh one-time address, using the ERC-5564 stealth address standard. Buyers pay as usual; nobody watching the chain
         can add up your income.
       </PageHeader>
+      {totals && (
+        <p className="mt-6 font-mono text-[12px] text-fg-muted">
+          Across all sellers so far: <span className="text-fg">{totals.sales.toLocaleString("en-US")} private sales</span>,{" "}
+          <span className="text-fg">{totals.volume} USDG</span> paid by buyers. Totals only; no seller&apos;s earnings are shown.
+        </p>
+      )}
       <dl className="mt-10 grid gap-px border border-line bg-line sm:grid-cols-2">
         {POINTS.map((p) => (
           <div key={p.title} className="bg-canvas p-5">

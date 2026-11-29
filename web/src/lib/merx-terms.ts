@@ -23,14 +23,25 @@ export interface SellerTier {
   minHeld: number;
   /** Calls a day for agents Merx hosts for this seller. */
   hostedPerDay: number;
+  /** Percent off the skills cost Merx keeps from each sale of a hosted agent. */
+  feeDiscountPercent: number;
   perks: string;
 }
 
 export const SELLER_TIERS: SellerTier[] = [
-  { id: "none", label: "Standard", minHeld: 0, hostedPerDay: 500, perks: "Listed on the market; hosted agents take up to 500 calls a day" },
-  { id: "holder", label: "Holder", minHeld: 1_000_000, hostedPerDay: 1_000, perks: "Holder badge, ranked above other listings, hosted agents take up to 1,000 calls a day" },
-  { id: "pro", label: "Holder Pro", minHeld: 5_000_000, hostedPerDay: 3_000, perks: "Featured at the top of the market, ranked first, hosted agents take up to 3,000 calls a day, live X search inside hosted agents" },
+  { id: "none", label: "Standard", minHeld: 0, hostedPerDay: 2_000, feeDiscountPercent: 0, perks: "Listed on the market; hosted agents take up to 2,000 calls a day" },
+  { id: "holder", label: "Holder", minHeld: 1_000_000, hostedPerDay: 5_000, feeDiscountPercent: 10, perks: "10% off the skills cost of every sale, holder badge, ranked above other listings, up to 5,000 calls a day" },
+  { id: "pro", label: "Holder Pro", minHeld: 5_000_000, hostedPerDay: 20_000, feeDiscountPercent: 25, perks: "25% off the skills cost of every sale, featured at the top of the market, ranked first, up to 20,000 calls a day" },
 ];
+
+/** A hosted agent must leave its seller at least this much per call, in USDG, after the skills cost. */
+export const MIN_SELLER_MARGIN = 0.001;
+
+/** The skills cost Merx keeps from one sale, in USDG base units (6 decimals), after the seller's tier discount. */
+export function hostedFeeUnits(skillsCost: number, tier: SellerTier): bigint {
+  const units = Math.round(skillsCost * 1_000_000);
+  return BigInt(Math.max(0, Math.round((units * (100 - tier.feeDiscountPercent)) / 100)));
+}
 
 /** Free AI calls a day for a holding of `held` whole tokens. */
 export function aiAllowance(held: number): number {

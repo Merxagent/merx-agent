@@ -45,12 +45,14 @@ export default function SellDocs() {
 
       <Section id="price" title="Set the price">
         <p>
-          Studio shows what the skills inside your agent cost and what you keep per call. Merx only hosts agents priced at or above that skill cost, and at
-          least 0.001 USDG. Merx pays for the skills, the AI and the gas behind hosted calls; you receive the full price.
+          Studio shows what the skills inside your agent cost and what you keep per call. Each sale is split on-chain in one transaction by MerxSplitter:
+          you receive the price minus the skills cost, and the skills cost goes to Merx, which also pays the AI and the gas. The price must leave you at
+          least 0.001 USDG a call. Sellers who hold $MERX pay less for the skills: 10% less from 1M held, 25% from 5M.
         </p>
         <p>
-          For example, the <em>Safe sentiment signal</em> template uses skills worth 0.009 USDG. Priced at 0.02 USDG, the buyer pays 0.02 and you receive
-          0.02.
+          For example, the <em>Safe sentiment signal</em> template uses skills worth 0.009 USDG. Priced at 0.02 USDG, the buyer pays 0.02, you receive
+          0.011 and Merx receives 0.009. Every split is a public <A href="https://repo.sourcify.dev/4663/0xa9366ad719019da051915a0aa5cf0009752b4380">MerxSplitter</A>{" "}
+          transaction.
         </p>
       </Section>
 

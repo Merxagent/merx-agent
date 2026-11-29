@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { privateKeyToAccount } from "viem/accounts";
 import { DailyCounter, merxHeld, verifyHolderPass, type BalanceReader } from "./holders.ts";
-import { aiAllowance, compactTokens, holderPassMessage, sellerTier, utcDay } from "./merx-terms.ts";
+import { aiAllowance, compactTokens, holderPassMessage, hostedFeeUnits, sellerTier, utcDay } from "./merx-terms.ts";
 
 const wallet = privateKeyToAccount(`0x${"42".repeat(32)}`);
 const TOKEN = "0x00000000000000000000000000000000000000aa";
@@ -20,11 +20,18 @@ describe("MERX terms", () => {
 
   it("puts sellers on tiers by what their wallet holds", () => {
     assert.equal(sellerTier(0).id, "none");
-    assert.equal(sellerTier(999_999).hostedPerDay, 500);
+    assert.equal(sellerTier(999_999).hostedPerDay, 2_000);
     assert.equal(sellerTier(1_000_000).id, "holder");
-    assert.equal(sellerTier(1_000_000).hostedPerDay, 1_000);
+    assert.equal(sellerTier(1_000_000).hostedPerDay, 5_000);
     assert.equal(sellerTier(5_000_000).id, "pro");
-    assert.equal(sellerTier(5_000_000).hostedPerDay, 3_000);
+    assert.equal(sellerTier(5_000_000).hostedPerDay, 20_000);
+  });
+
+  it("takes the skills cost from each hosted sale, less the seller's tier discount", () => {
+    assert.equal(hostedFeeUnits(0.009, sellerTier(0)), BigInt(9_000));
+    assert.equal(hostedFeeUnits(0.009, sellerTier(1_000_000)), BigInt(8_100));
+    assert.equal(hostedFeeUnits(0.009, sellerTier(5_000_000)), BigInt(6_750));
+    assert.equal(hostedFeeUnits(0, sellerTier(0)), BigInt(0));
   });
 
   it("writes token amounts compactly", () => {

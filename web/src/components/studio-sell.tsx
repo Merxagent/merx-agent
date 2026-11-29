@@ -68,8 +68,8 @@ export function StudioSell({ agentId, draft, siteUrl, sample }: { agentId: strin
     <div className="mt-6 border border-signal/40 bg-signal/[0.04] p-4 sm:p-5">
       <p className="font-display text-[18px] font-semibold tracking-[-0.02em]">Sell it on the market</p>
       <p className="mt-1.5 text-[13px] leading-relaxed text-fg-muted">
-        Merx hosts this agent as a paid endpoint. Buyers pay {draft.price} USDG per call straight to your wallet, and the steps run on the market&apos;s
-        skills. No server, no code.
+        Merx hosts this agent as a paid endpoint. Buyers pay {draft.price} USDG per call; in the same transaction you receive the price minus the
+        skills it uses, and Merx receives the skills cost. No server, no code.
       </p>
       <label className="mt-3 flex items-start gap-2 text-[13px] leading-relaxed text-fg-muted">
         <input type="checkbox" checked={privately} onChange={(e) => setPrivately(e.target.checked)} className="mt-1" disabled={state === "working" || state === "done"} />

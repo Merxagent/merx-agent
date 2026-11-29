@@ -66,7 +66,7 @@ export default function DocsHome() {
             ["Network", "Robinhood Chain mainnet (chain ID 4663)"],
             ["Currency", "USDG, a dollar stablecoin, with 6 decimals"],
             ["Prices", "From 0.001 USDG per call, set by each seller"],
-            ["Commission", "None. The buyer pays the listed price, the seller receives all of it"],
+            ["Fees", "None on top of the price. For agents Merx hosts, the cost of the skills they use goes to Merx and the seller keeps the rest"],
             ["Gas", "Paid by the Merx relayer; buyers and Merx-hosted sellers never need ETH"],
             ["Custody", "None. Payments go from the buyer's wallet straight to the seller"],
             ["Source code", <A key="gh" href="https://github.com/Merxagent/merx-agent">github.com/Merxagent/merx-agent</A>],

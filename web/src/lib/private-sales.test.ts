@@ -3,6 +3,7 @@ import { beforeEach, describe, it } from "node:test";
 import { privateKeyToAccount } from "viem/accounts";
 import { checkStealthAddress, parseStealthMetaAddress, spendingPublicKey, stealthMetaAddress, stealthPrivateKey } from "../../sdk/src/stealth.ts";
 import { encodeHeader } from "../../sdk/src/encoding.ts";
+import { MERX_SPLITTER } from "./contracts.ts";
 import { checkQuote } from "./listings.ts";
 import { announce, isAnnounced, listAnnouncements, privateEndpointMeta, privateQuote } from "./private-sales.ts";
 import { resetMemoryStore } from "./store.ts";
@@ -48,19 +49,22 @@ describe("private sales", () => {
     assert.equal(privateEndpointMeta("https://merxagent.com/api/studio/x402/abcdefghij/0x867f76205283c7445F77a0d6Ee24eDF0F323aF04"), null);
   });
 
-  it("lets a private endpoint be listed when its quote matches the meta-address", async () => {
-    const endpoint = `https://merxagent.com/api/studio/x402/abcdefghij/${metaUri}`;
-    const quoteFor = (payTo: string, nonce: string) => ({
+  it("lists hosted agents only when they are paid through MerxSplitter, to the right seller", async () => {
+    const quoteFor = (payTo: string) => async () => ({
       status: 402,
       paymentRequired: encodeHeader({
         x402Version: 2,
-        accepts: [{ scheme: "exact", network: "eip155:4663", asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", amount: "20000", payTo, extra: { assetTransferMethod: "eip3009", stealth: { nonce } } }],
+        accepts: [{ scheme: "exact", network: "eip155:4663", asset: "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168", amount: "20000", payTo, extra: { assetTransferMethod: "eip3009" } }],
       }),
     });
     const owner = "0x867f76205283c7445F77a0d6Ee24eDF0F323aF04";
-    const q = privateQuote(meta);
-    assert.equal((await checkQuote(endpoint, {}, owner, async () => quoteFor(q.stealthAddress, q.nonce))).ok, true);
-    const forged = await checkQuote(endpoint, {}, owner, async () => quoteFor("0x000000000000000000000000000000000000dEaD", q.nonce));
-    assert.equal(forged.ok, false);
+    const other = "0x26f8a327646D9EA911aE967b658993A655c883cA";
+    const privateEndpoint = `https://merxagent.com/api/studio/x402/abcdefghij/${metaUri}`;
+    assert.equal((await checkQuote(privateEndpoint, {}, owner, quoteFor(MERX_SPLITTER))).ok, true);
+    assert.equal((await checkQuote(privateEndpoint, {}, owner, quoteFor("0x000000000000000000000000000000000000dEaD"))).ok, false);
+    const walletEndpoint = `https://merxagent.com/api/studio/x402/abcdefghij/${owner}`;
+    assert.equal((await checkQuote(walletEndpoint, {}, owner, quoteFor(MERX_SPLITTER))).ok, true);
+    // A hosted agent that pays someone else cannot be listed by this wallet.
+    assert.equal((await checkQuote(`https://merxagent.com/api/studio/x402/abcdefghij/${other}`, {}, owner, quoteFor(MERX_SPLITTER))).ok, false);
   });
 });

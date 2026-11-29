@@ -4,7 +4,8 @@
 //     find their payments without relying on Merx's server.
 // The relayer pays the gas. Nothing here is on the path of a payment: if it fails, it is retried on the next run.
 
-import { getAddress, isAddress, keccak256, parseAbi, parseUnits, stringToHex, toBytes, type Address, type Hex } from "viem";
+import { getAddress, keccak256, parseUnits, stringToHex, toBytes, type Address, type Hex } from "viem";
+import { ANNOUNCER_ABI, ERC5564_ANNOUNCER, MERX_REGISTRY, REGISTRY_ABI } from "./contracts.ts";
 import { LISTINGS_DOC, type Listing } from "./listings.ts";
 import { getRuntime, liveStatus, LOW_GAS_SETTLEMENTS, settlementReady, settlementsLeft } from "./live/runtime.ts";
 import { ONCHAIN_QUEUE_DOC, type OnchainQueue } from "./onchain-queue.ts";
@@ -12,20 +13,7 @@ import { listAnnouncements, markAnnouncedOnchain } from "./private-sales.ts";
 import { salesPath, type Sale } from "./sales.ts";
 import { readJson, updateDoc } from "./store.ts";
 
-export const MERX_REGISTRY: Address = getAddress(
-  process.env.MERX_REGISTRY_ADDRESS?.trim() && isAddress(process.env.MERX_REGISTRY_ADDRESS.trim())
-    ? process.env.MERX_REGISTRY_ADDRESS.trim()
-    : "0x55e427431bb0c64aaa9dcff9f96debae96a2bfb8",
-);
-/** The ERC-5564 Announcer singleton, already deployed on Robinhood Chain. */
-export const ERC5564_ANNOUNCER: Address = "0x55649E01B5Df198D18D95b5cc5051630cfD45564";
-
-const REGISTRY_ABI = parseAbi([
-  "function recordListing(bytes32 listingId, address listingOwner, uint256 priceUnits, string endpoint)",
-  "function recordRemoval(bytes32 listingId)",
-  "function recordCalls(bytes32[] skills, address[] payers, address[] payTos, uint256[] amounts, bytes32[] paymentTxs)",
-]);
-const ANNOUNCER_ABI = parseAbi(["function announce(uint256 schemeId, address stealthAddress, bytes ephemeralPubKey, bytes metadata)"]);
+export { ERC5564_ANNOUNCER, MERX_REGISTRY };
 
 const LISTINGS_STATE = "onchain/listings.json";
 const BACKFILL_DOC = "onchain/backfill.json";

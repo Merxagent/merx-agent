@@ -4,6 +4,7 @@
 import { decodeEventLog, erc20Abi, formatUnits, getAddress, parseUnits, toEventSelector, type Address, type Hex, type PublicClient } from "viem";
 import { skillByKey } from "./data.ts";
 import { findListing, HIDE_AFTER_FAILURES, LISTINGS_DOC, type Listing } from "./listings.ts";
+import { MERX_SPLITTER, SPLITTER_ABI } from "./contracts.ts";
 import { ONCHAIN_QUEUE_DOC, type OnchainQueue } from "./onchain-queue.ts";
 import { readJson, updateDoc } from "./store.ts";
 
@@ -84,6 +85,18 @@ export async function verifySale(target: SaleTarget, tx: string, client: Reader)
     usdgLogs.filter((l) => l.topics[0]?.toLowerCase() === AUTHORIZATION_USED && l.topics[1]).map((l) => `0x${l.topics[1]!.slice(26)}`.toLowerCase()),
   );
   const units = parseUnits(target.price, 6);
+  // A hosted agent is paid to MerxSplitter, which forwards the seller's share in the same transaction. That payment
+  // counts for this seller only when the splitter's own Split event in the transaction names them.
+  const splitForSeller = receipt.logs.some((l) => {
+    if (l.address.toLowerCase() !== MERX_SPLITTER.toLowerCase()) return false;
+    try {
+      const e = decodeEventLog({ abi: SPLITTER_ABI, data: l.data, topics: l.topics });
+      return e.eventName === "Split" && getAddress(e.args.seller) === getAddress(target.payTo);
+    } catch {
+      return false;
+    }
+  });
+  const paidTo = (to: Address) => getAddress(to) === getAddress(target.payTo) || (splitForSeller && getAddress(to) === MERX_SPLITTER);
   for (const log of usdgLogs) {
     let e;
     try {
@@ -92,7 +105,7 @@ export async function verifySale(target: SaleTarget, tx: string, client: Reader)
       continue;
     }
     if (e.eventName !== "Transfer") continue;
-    if (getAddress(e.args.to) !== getAddress(target.payTo) || e.args.value !== units || !authorizers.has(e.args.from.toLowerCase())) continue;
+    if (!paidTo(e.args.to) || e.args.value !== units || !authorizers.has(e.args.from.toLowerCase())) continue;
     let at = Date.now();
     try {
       at = Number((await client.getBlock({ blockNumber: receipt.blockNumber })).timestamp) * 1000;

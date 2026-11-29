@@ -29,8 +29,8 @@ const BENEFITS = [
   },
   {
     who: "Sellers",
-    title: "Hold to stand out",
-    body: `Sellers whose wallet holds $${TOKEN_SYMBOL} rank higher on the market, carry a holder badge, and get higher daily limits for the agents Merx hosts for them.`,
+    title: "Keep more of every sale",
+    body: `Sellers whose wallet holds $${TOKEN_SYMBOL} pay less for the skills their hosted agents use (10% less from 1M, 25% from 5M), rank higher on the market and carry a holder badge.`,
   },
 ];
 

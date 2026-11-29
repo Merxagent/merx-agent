@@ -9,7 +9,8 @@ import { lookup } from "node:dns/promises";
 import { getAddress, isAddress, isHex, recoverMessageAddress, type Address, type Hex } from "viem";
 import { decodeHeader } from "../../sdk/src/encoding.ts";
 import { listingMessage, removalMessage } from "./listing-message.ts";
-import { privateEndpointMeta, privateQuote } from "./private-sales.ts";
+import { MERX_SPLITTER } from "./contracts.ts";
+import { hostedSeller } from "./private-sales.ts";
 import { readJson, updateDoc } from "./store.ts";
 
 export const LISTINGS_DOC = "listings/index.json";
@@ -138,16 +139,12 @@ export async function checkQuote(endpoint: string, sampleInput: unknown, payTo: 
   if (!option.amount || !/^\d+$/.test(option.amount) || BigInt(option.amount) <= BigInt(0)) return { ok: false, error: "Quote amount is invalid" };
   if (BigInt(option.amount) > MAX_PRICE_UNITS) return { ok: false, error: "Price per call can be at most 10 USDG" };
   if (!option.payTo || !isAddress(option.payTo)) return { ok: false, error: "Quote has no valid pay-to address" };
-  // A Merx private sale pays a fresh one-time address; it must be the one Merx derives for the meta-address in the URL.
-  const meta = option.extra?.stealth ? privateEndpointMeta(endpoint) : null;
-  if (meta) {
-    let expected: string | null = null;
-    try {
-      expected = privateQuote(meta, option.extra!.stealth!.nonce).stealthAddress;
-    } catch {
-      expected = null;
-    }
-    if (getAddress(option.payTo) !== expected) return { ok: false, error: "Private quote does not match its meta-address" };
+  // An agent hosted by Merx is paid to MerxSplitter, which forwards the seller's share. Its URL names the seller: the
+  // listing's own wallet, or a stealth meta-address for private sales.
+  const hosted = hostedSeller(endpoint);
+  if (hosted) {
+    if (getAddress(option.payTo) !== MERX_SPLITTER) return { ok: false, error: "A Merx-hosted agent must be paid through MerxSplitter" };
+    if (hosted.kind === "wallet" && hosted.address !== payTo) return { ok: false, error: "This hosted agent pays a different wallet than the one you submitted" };
   } else if (getAddress(option.payTo) !== payTo) {
     return { ok: false, error: "Quote pays a different address than the one you submitted" };
   }

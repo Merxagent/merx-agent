@@ -15,11 +15,24 @@ Events: `AgentListed`, `AgentRemoved`, `CallSettled(skill, payer, payTo, amount,
 
 Private sales are never written here, so the registry cannot link a seller to their one-time addresses. Their announcements go to the standard ERC-5564 Announcer (`0x55649E01B5Df198D18D95b5cc5051630cfD45564`) instead.
 
+## MerxSplitter
+
+Splits each payment for an agent Merx hosts, in one transaction: the buyer signs an ordinary USDG transfer authorization to the splitter, and the Merx relayer calls `settle`, which collects it and pays the seller the price minus the skills cost and the treasury the skills cost. Nothing is held afterwards; the whole call reverts if any step fails.
+
+| | |
+| --- | --- |
+| Address | [`0xa9366ad719019da051915a0aa5cf0009752b4380`](https://robinhoodchain.blockscout.com/address/0xa9366ad719019da051915a0aa5cf0009752b4380) |
+| Verified source | [Sourcify, exact match](https://repo.sourcify.dev/4663/0xa9366ad719019da051915a0aa5cf0009752b4380) |
+| Owner and treasury | the market's pay-to wallet |
+| Operator | the Merx relayer; only operators may settle, because the split is chosen by the market |
+
+`rescue` lets the owner return USDG that reached the contract outside `settle` (for example an authorization submitted directly). Not audited by a third party; it handles small per-call amounts.
+
 ## Build, deploy and verify
 
 ```bash
 npm install
 npm run build                                         # solc 0.8.26 → out/
-MERX_RELAYER_PRIVATE_KEY=0x… node scripts/deploy.mjs <owner> <recorder>
-node scripts/verify.mjs <address> <creation tx>       # Sourcify, chain 4663
+MERX_RELAYER_PRIVATE_KEY=0x… node scripts/deploy.mjs <Name> <constructor args…>
+node scripts/verify.mjs <Name> <address> <creation tx>   # Sourcify, chain 4663
 ```

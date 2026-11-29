@@ -50,9 +50,10 @@ export default function PaymentsDocs() {
           head={["", "Paid by"]}
           rows={[
             ["The price of a call", "The buyer, in USDG"],
-            ["Merx commission", "None"],
+            ["Merx commission on independent endpoints", "None; their sellers receive the full price"],
+            ["A hosted Studio agent's skills", "Taken from the price by MerxSplitter in the same transaction; the seller receives the rest"],
             ["Gas for settlement", "The Merx relayer, for house skills and Merx-hosted agents"],
-            ["Skills, AI and gas behind a hosted Studio agent", "Merx; the seller receives the full price"],
+            ["AI behind house skills and hosted agents", "Merx"],
             ["Gas for private-sale withdrawals", "The Merx relayer"],
             ["Independent endpoints", "Their seller settles and pays their own gas"],
           ]}

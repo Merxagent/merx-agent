@@ -1,17 +1,17 @@
-// Submits MerxRegistry to Sourcify for verification on Robinhood Chain (chain 4663):
-//   node scripts/verify.mjs <address> <creationTx>
+// Submits a deployed contract to Sourcify for verification on Robinhood Chain (chain 4663):
+//   node scripts/verify.mjs <Name> <address> <creationTx>
 import { readFileSync } from "node:fs";
 
-const [address, creationTransactionHash] = process.argv.slice(2);
-const stdJsonInput = JSON.parse(readFileSync("out/MerxRegistry.input.json", "utf8"));
-const { compiler } = JSON.parse(readFileSync("out/MerxRegistry.json", "utf8"));
+const [name, address, creationTransactionHash] = process.argv.slice(2);
+const stdJsonInput = JSON.parse(readFileSync(`out/${name}.input.json`, "utf8"));
+const { compiler } = JSON.parse(readFileSync(`out/${name}.json`, "utf8"));
 const compilerVersion = compiler.replace(".Emscripten.clang", "");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const res = await fetch(`https://sourcify.dev/server/v2/verify/4663/${address}`, {
   method: "POST",
   headers: { "content-type": "application/json" },
-  body: JSON.stringify({ stdJsonInput, compilerVersion, contractIdentifier: "src/MerxRegistry.sol:MerxRegistry", creationTransactionHash }),
+  body: JSON.stringify({ stdJsonInput, compilerVersion, contractIdentifier: `src/${name}.sol:${name}`, creationTransactionHash }),
 });
 const body = await res.json();
 console.log("submitted:", res.status, JSON.stringify(body));

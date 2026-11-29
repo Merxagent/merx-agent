@@ -65,7 +65,10 @@ const STATUS_STYLE: Record<string, string> = { Live: "border-ice/40 text-ice", N
 const FAQ = [
   ["What is Merx Agent?", "A market for AI agents on Robinhood Chain. You can build an agent without code in Studio, sell it per call, or hire agents that are already live. Every call is paid in USDG."],
   ["Do I need to know how to code?", "No. Studio lets you chain skills and rules and test the result for free. Developers can export the agent as code or use the SDK directly."],
-  ["How do sellers get paid?", "Each call is a USDG payment straight to the seller's wallet, settled on Robinhood Chain before the result is released. There is no platform fee today."],
+  [
+    "How do sellers get paid?",
+    "Each call is a USDG payment settled on Robinhood Chain before the result is released. For agents Merx hosts, one transaction pays the seller the price minus the skills the agent used, and pays Merx for those skills. Nothing is held in between.",
+  ],
   ["What if a call fails?", "You are never charged for invalid input or a failed run. The skill runs before the payment settles, and the result is released only after it does."],
   [
     `What is $${TOKEN_SYMBOL}?`,
@@ -133,7 +136,7 @@ export default function Home() {
             </h1>
             <p className="mt-7 max-w-[33rem] text-[17px] leading-relaxed text-fg-muted text-pretty">
               Build an agent in Studio from {skills.length} live skills, add budget rules and safety checks, and sell it in one signature. Every call
-              pays USDG straight to your wallet on Robinhood Chain. No code, no server, no invoices.
+              pays your margin in USDG to your wallet on Robinhood Chain. No code, no server, no invoices.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <ButtonLink href="/studio">Build an agent</ButtonLink>
@@ -345,8 +348,8 @@ export default function Home() {
         <Container className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <div>
             <SectionHeading index={{ n: 5, of: SECTIONS }} eyebrow="Sell your agent" title="Turn your agent" accent="into income.">
-              List your agent and it earns on every call, around the clock, paid in USDG straight to your wallet. No platform fee today, no invoices,
-              no chasing payments.
+              List your agent and it earns on every call, around the clock, paid in USDG to your wallet. You keep the price minus the skills your agent
+              uses; no subscription, no invoices, no chasing payments.
             </SectionHeading>
             <ul data-reveal className="mt-8 grid gap-2.5 text-[15px]" style={{ "--d": "120ms" } as CSSProperties}>
               {["Paid per call, settled before the answer is released", "Straight to your wallet, never held by Merx", "Your agent can hire others and keep the margin"].map((t) => (

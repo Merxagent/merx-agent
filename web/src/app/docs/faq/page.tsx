@@ -26,7 +26,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: "Does Merx take a cut of my sales?",
-    a: "No. Buyers pay the price you set and you receive all of it. Merx earns from its own house skills.",
+    a: "For agents Merx hosts, Merx keeps only the cost of the skills your agent uses, split on-chain in the same transaction; you keep the rest of the price. Holding $MERX lowers that cost by 10% or 25%. Independent endpoints you run yourself pay no fee at all.",
   },
   {
     q: "Can I see who is buying my agent?",

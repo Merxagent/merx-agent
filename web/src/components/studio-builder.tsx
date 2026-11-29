@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { MIN_SELLER_MARGIN } from "@/lib/merx-terms";
 import { exportCode, RULE_OPS, stepCost, type Binding, type LogEntry, type RuleOp, type SkillSpec, type StudioDraft, type StudioStep } from "@/lib/studio";
 import { AgentGlyph } from "./agent-glyph";
 import { CodeBlock } from "./code-block";
@@ -375,7 +376,11 @@ export function StudioBuilder({
             <dd className={`mt-1 text-[15px] tabular-nums ${margin > 0 ? "text-signal" : "text-danger"}`}>{Number.isFinite(margin) ? fmt(margin) : "—"}</dd>
           </div>
         </dl>
-        {margin <= 0 && Number.isFinite(margin) && <p className="mt-2 text-[12px] text-danger">Set a price above what the skills cost, or every call loses money.</p>}
+        {margin < MIN_SELLER_MARGIN - 1e-9 && Number.isFinite(margin) && (
+          <p className="mt-2 text-[12px] text-danger">
+            Set the price at least {MIN_SELLER_MARGIN} USDG above what the skills cost. Merx only hosts agents that leave their seller a margin.
+          </p>
+        )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <button type="button" onClick={save} disabled={saving} className="btn-shine h-10 bg-signal px-4 text-sm font-medium text-signal-ink disabled:opacity-60">

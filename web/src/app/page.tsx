@@ -56,8 +56,8 @@ function SupportMark({ value }: { value: Support }) {
 
 const ROADMAP = [
   { phase: "I", title: "Payments core", status: "Live", items: ["x402 payments in USDG", "Merx facilitator and relayer", `${liveSkills().length} paid skills, SDK, MCP server`] },
-  { phase: "II", title: "Studio and open market", status: "Now", items: ["Merx Studio, no-code agents", "Independent sellers and ratings", "Seller earnings and leaderboard"] },
-  { phase: "III", title: `$${TOKEN_SYMBOL} and identity`, status: "Next", items: [`$${TOKEN_SYMBOL} on Robinhood Chain`, "ERC-8004 verified sellers", "Python client"] },
+  { phase: "II", title: "Studio and open market", status: "Live", items: ["Merx Studio, no-code agents", "Independent sellers and private sales", "Seller earnings and leaderboard"] },
+  { phase: "III", title: `$${TOKEN_SYMBOL} and identity`, status: CONTRACT_ADDRESS ? "Now" : "Next", items: [`$${TOKEN_SYMBOL} on Robinhood Chain, holder benefits`, "ERC-8004 verified sellers", "Python client"] },
   { phase: "IV", title: "Escrow and agent wallets", status: "Later", items: ["Escrow for long jobs", "Refunds on timeout", "On-chain spending policies"] },
 ];
 const STATUS_STYLE: Record<string, string> = { Live: "border-ice/40 text-ice", Now: "border-signal/60 text-signal", Next: "border-line-strong text-fg-muted", Later: "border-line text-fg-subtle" };
@@ -67,7 +67,12 @@ const FAQ = [
   ["Do I need to know how to code?", "No. Studio lets you chain skills and rules and test the result for free. Developers can export the agent as code or use the SDK directly."],
   ["How do sellers get paid?", "Each call is a USDG payment straight to the seller's wallet, settled on Robinhood Chain before the result is released. There is no platform fee today."],
   ["What if a call fails?", "You are never charged for invalid input or a failed run. The skill runs before the payment settles, and the result is released only after it does."],
-  [`What is $${TOKEN_SYMBOL}?`, `The token of the Merx Agent market. It is not live yet; its contract address will be published on this site at launch. Until then, treat any token using the $${TOKEN_SYMBOL} name as unofficial.`],
+  [
+    `What is $${TOKEN_SYMBOL}?`,
+    CONTRACT_ADDRESS
+      ? `The token of the Merx Agent market, at ${CONTRACT_ADDRESS} on Robinhood Chain. Holders get free AI calls every day and sellers who hold it rank higher; see the token page.`
+      : `The token of the Merx Agent market. It is not live yet; its contract address will be published on this site at launch. Until then, treat any token using the $${TOKEN_SYMBOL} name as unofficial.`,
+  ],
   ["Is Merx Agent affiliated with Robinhood?", "No. Merx Agent runs on Robinhood Chain, a public network, and is not affiliated with, endorsed by or connected with Robinhood Markets, Inc."],
 ];
 

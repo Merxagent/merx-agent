@@ -39,7 +39,7 @@ export default function LimitsDocs() {
             ["Studio test runs", `${STUDIO_RUNS_PER_DAY} a day per visitor`],
             ["Saving Studio agents", "10 a day per visitor"],
             [
-              "MERX holders (from launch)",
+              "MERX holders",
               `${MERX_TERMS.aiPerStep} extra free AI calls a day per ${(MERX_TERMS.aiStep / 1_000_000).toLocaleString("en-US")}M held, up to ${MERX_TERMS.aiMax}; one wallet signature a day`,
             ],
           ]}

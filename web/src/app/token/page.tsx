@@ -13,6 +13,8 @@ export const metadata: Metadata = {
 // The same terms the market enforces (src/lib/merx-terms.ts), so the page and the product cannot disagree.
 const { discountPercent: DISCOUNT, aiPerStep: AI_PER_STEP, aiStep: AI_STEP, aiMax: AI_MAX } = MERX_TERMS;
 const fmt = (n: number) => n.toLocaleString("en-US");
+// Read from the deployed contract (totalSupply() with 18 decimals) on 2026-11-29.
+const TOTAL_SUPPLY = fmt(1_000_000_000);
 
 const BENEFITS = [
   {
@@ -103,7 +105,11 @@ export default function TokenPage() {
 
       <section className="mt-14">
         <h2 className="font-display text-[26px] font-semibold tracking-[-0.02em]">What holding ${TOKEN_SYMBOL} gives you</h2>
-        <p className="mt-2 text-[14px] text-fg-subtle">These terms apply from launch. They switch on once the token contract is live.</p>
+        <p className="mt-2 text-[14px] text-fg-subtle">
+          {CONTRACT_ADDRESS
+            ? `Free AI calls and seller tiers are live. The ${DISCOUNT}% discount switches on once $${TOKEN_SYMBOL} has a liquidity pool that can price it.`
+            : "These terms apply from launch. They switch on once the token contract is live."}
+        </p>
         <div className="mt-6 grid gap-px border border-line bg-line md:grid-cols-3">
           {BENEFITS.map((b) => (
             <div key={b.title} className="bg-canvas p-6">
@@ -145,8 +151,9 @@ export default function TokenPage() {
         <div>
           <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Tokenomics</h2>
           <p className="mt-4 text-[15px] leading-relaxed text-fg-muted">
-            Total supply, allocation, team vesting and the contract will be published here in full before launch. Nothing about them has been announced yet,
-            so figures circulating elsewhere are not from us.
+            {CONTRACT_ADDRESS
+              ? `Total supply is ${TOTAL_SUPPLY} $${TOKEN_SYMBOL}, as read from the contract. Allocation and team vesting will be published here; figures circulating elsewhere are not from us.`
+              : "Total supply, allocation, team vesting and the contract will be published here in full before launch. Nothing about them has been announced yet, so figures circulating elsewhere are not from us."}
           </p>
         </div>
       </section>

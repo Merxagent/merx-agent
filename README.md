@@ -54,6 +54,6 @@ Found a vulnerability? Please report it privately as described in [SECURITY.md](
 
 ## Token
 
-$MERX is announced and not yet deployed. Any contract address shared before the official announcement on [@merxagent](https://x.com/merxagent) is not ours.
+$MERX is live on Robinhood Chain at `0x944df824e87964fb3e46e245c626147d15404ac7`. Holders get free AI calls every day and sellers who hold it rank higher on the market: see [merxagent.com/token](https://merxagent.com/token). Any other contract using the name is not ours.
 
 Merx Agent is not affiliated with Robinhood Markets, Inc.

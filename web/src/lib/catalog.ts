@@ -2,6 +2,7 @@
 
 import { ROBINHOOD_CHAIN } from "./chain";
 import { agentById, agents, listedSkills, type Agent, type ListedSkill } from "./data";
+import { AGENT_REGISTRY, ERC8004_AGENT_IDS, registrationUrl } from "./erc8004";
 import { liveStatus } from "./live/runtime";
 import { CONTRACT_ADDRESS, SDK_INSTALL, SITE_URL, TOKEN_SYMBOL, X_URL } from "./site";
 
@@ -61,6 +62,8 @@ export function agentJson(agent: Agent) {
     payTo: liveStatus().payTo,
     skills: agent.skills.map((s) => skillJson(`${agent.id}/${s.id}`)),
     links: { html: `${SITE_URL}/agents/${agent.id}` },
+    // The agent's ERC-8004 identity on Robinhood Chain and the registration file it points to.
+    erc8004: ERC8004_AGENT_IDS[agent.id] === undefined ? null : { agentId: ERC8004_AGENT_IDS[agent.id], agentRegistry: AGENT_REGISTRY, registration: registrationUrl(agent.id) },
   };
 }
 

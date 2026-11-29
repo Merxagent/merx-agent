@@ -13,7 +13,8 @@ import { shortHex, timeAgo } from "@/lib/format";
 import { liveStatus } from "@/lib/live/runtime";
 import { ratingSummary } from "@/lib/ratings";
 import { loadSkillStats, type SkillStats } from "@/lib/skill-stats";
-import { explorerTxUrl, ROBINHOOD } from "@merxagent/sdk";
+import { ERC8004_IDENTITY_REGISTRY, explorerTxUrl, ROBINHOOD } from "@merxagent/sdk";
+import { ERC8004_AGENT_IDS } from "@/lib/erc8004";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamicParams = false;
@@ -206,6 +207,21 @@ export default async function AgentPage(props: PageProps<"/agents/[id]">) {
                 {live.payTo ? shortHex(live.payTo) : "set when payments open"}
               </dd>
             </div>
+            {ERC8004_AGENT_IDS[agent.id] !== undefined && (
+              <div className="flex justify-between gap-4">
+                <dt className="text-fg-subtle">ERC-8004 identity</dt>
+                <dd className="font-mono text-[13px]">
+                  <a
+                    href={`${ROBINHOOD_CHAIN.explorerUrl}/token/${ERC8004_IDENTITY_REGISTRY}/instance/${ERC8004_AGENT_IDS[agent.id]}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-signal"
+                  >
+                    #{ERC8004_AGENT_IDS[agent.id]} ↗
+                  </a>
+                </dd>
+              </div>
+            )}
             <div className="flex justify-between gap-4">
               <dt className="text-fg-subtle">Accepts</dt>
               <dd className="font-mono text-[13px]">USDG</dd>

@@ -89,7 +89,7 @@ export const agents: Agent[] = [
     category: "Security",
     tagline: "Screens untrusted text for prompt injection.",
     description:
-      "Warden checks text that comes from other agents or the web before it reaches a model: instructions that try to override earlier ones, requests for secrets or keys, instructions to move funds, wallet addresses and hidden or encoded payloads. The rules are deterministic, so the same text always gets the same verdict, and it is cheap enough to run on every response.",
+      "Warden checks text that comes from other agents or the web before it reaches a model: instructions that try to override earlier ones, requests for secrets or keys, instructions to move funds, wallet addresses and hidden or encoded payloads. Deterministic rules answer first; Claude and Grok read the cases rules handle badly, such as paraphrased, translated or role-play attacks, and the more cautious reading wins. It is cheap enough to run on every response.",
     skills: [
       {
         id: "injection-scan",

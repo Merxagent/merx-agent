@@ -21,8 +21,13 @@ export function grokConfig() {
   return {
     enabled: !!process.env.XAI_API_KEY?.trim(),
     model: process.env.MERX_GROK_MODEL?.trim() || DEFAULT_GROK_MODEL,
-    limits: { paid: envCount(process.env.MERX_GROK_DAILY_CALLS, 300), trial: envCount(process.env.MERX_GROK_TRIAL_DAILY_CALLS, 60), eval: 500 } as TierCounts,
-    searchLimits: { paid: envCount(process.env.MERX_X_SEARCH_DAILY, 40), trial: envCount(process.env.MERX_X_SEARCH_TRIAL_DAILY, 10), eval: 0 } as TierCounts,
+    limits: { paid: envCount(process.env.MERX_GROK_DAILY_CALLS, 300), trial: envCount(process.env.MERX_GROK_TRIAL_DAILY_CALLS, 60), holder: 300, eval: 500 } as TierCounts,
+    searchLimits: {
+      paid: envCount(process.env.MERX_X_SEARCH_DAILY, 40),
+      trial: envCount(process.env.MERX_X_SEARCH_TRIAL_DAILY, 10),
+      holder: envCount(process.env.MERX_X_SEARCH_HOLDER_DAILY, 30),
+      eval: 0,
+    } as TierCounts,
   };
 }
 

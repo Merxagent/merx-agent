@@ -3,7 +3,9 @@ import Link from "next/link";
 import { MarketplaceBrowser } from "@/components/marketplace-browser";
 import { Container, PageHeader, Price } from "@/components/ui";
 import { agents, categories, listedSkills } from "@/lib/data";
+import { sellerTierOf } from "@/lib/holders";
 import { activeListings } from "@/lib/listings";
+import { SELLER_TIERS } from "@/lib/merx-terms";
 import { loadSkillStats } from "@/lib/skill-stats";
 
 // Independent listings change as sellers add them; the page refreshes at most once a minute.
@@ -15,7 +17,11 @@ export const metadata: Metadata = {
 };
 
 export default async function MarketplacePage() {
-  const [independent, stats] = await Promise.all([activeListings().catch(() => []), loadSkillStats().catch(() => ({}))]);
+  const [listings, stats] = await Promise.all([activeListings().catch(() => []), loadSkillStats().catch(() => ({}))]);
+  // Listings whose owners hold MERX rank first (Holder Pro, then Holder); the order is otherwise unchanged.
+  const tiers = await Promise.all(listings.map((l) => sellerTierOf(l.payTo).catch(() => SELLER_TIERS[0])));
+  const rank = { pro: 0, holder: 1, none: 2 } as const;
+  const independent = listings.map((l, i) => ({ ...l, tier: tiers[i] })).sort((a, b) => rank[a.tier.id] - rank[b.tier.id]);
   return (
     <Container className="pt-14 sm:pt-20">
       <PageHeader eyebrow="Marketplace" title="Skills for hire">
@@ -61,7 +67,11 @@ export default async function MarketplacePage() {
               <Link key={l.id} href={`/listing/${l.id}`} className="group flex flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-colors hover:border-line-strong">
                 <p className="flex items-center justify-between gap-2 text-[13px]">
                   <span className="truncate text-fg">{l.agentName}</span>
-                  <span className="shrink-0 rounded-full border border-line px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-fg-subtle">independent</span>
+                  <span
+                    className={`shrink-0 rounded-full border px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider ${l.tier.id === "none" ? "border-line text-fg-subtle" : "border-signal/50 text-signal"}`}
+                  >
+                    {l.tier.id === "pro" ? "featured · holder pro" : l.tier.id === "holder" ? "holder" : "independent"}
+                  </span>
                 </p>
                 <p className="text-[13px] text-fg-subtle">{l.category}</p>
                 <h3 className="mt-3 font-medium tracking-tight group-hover:text-signal">{l.name}</h3>

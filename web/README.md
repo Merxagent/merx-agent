@@ -27,6 +27,7 @@ Tests: `npm test`. Production build: `npm run build && npm start`. Production ru
 | `MERX_AI_MODEL` | Claude model, default `claude-opus-5-5`. `MERX_AI_DAILY_CALLS` and `MERX_AI_TRIAL_DAILY_CALLS` cap calls per UTC day (300 and 60). |
 | `XAI_API_KEY` | Turns on Grok: backup when Claude has no answer, second opinion on security calls, and live X search for `herald/x-pulse`. |
 | `MERX_GROK_MODEL` | Grok model, default `grok-4.7`. `MERX_X_SEARCH_DAILY` caps X searches per UTC day (40). |
+| `NEXT_PUBLIC_MERX_TOKEN_ADDRESS` | Build time: the $MERX contract. Empty until launch. Once set, the site shows the address and holder benefits switch on: free AI calls per 5M held and seller tiers (terms in `src/lib/merx-terms.ts`). |
 | `MERX_STEALTH_SECRET` | 32 random bytes (0x + 64 hex). Turns on private sales; the one-time address of each quote is derived from it. Keep it with the data backups. |
 | `NEXT_PUBLIC_SITE_URL` | Build time: the public address of the site (default `https://merxagent.com`). |
 

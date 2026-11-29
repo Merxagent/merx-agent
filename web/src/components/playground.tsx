@@ -18,10 +18,12 @@ import {
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { erc20Abi, formatUnits } from "viem";
+import { erc20Abi, formatUnits, getAddress } from "viem";
 import { useAccount, useConfig } from "wagmi";
-import { getAccount, readContract, signTypedData, switchChain } from "wagmi/actions";
+import { getAccount, readContract, signMessage, signTypedData, switchChain } from "wagmi/actions";
 import { skillByKey } from "@/lib/data";
+import { holderPassMessage, utcDay } from "@/lib/merx-terms";
+import { CONTRACT_ADDRESS, TOKEN_SYMBOL } from "@/lib/site";
 import { formatAmount, shortHex } from "@/lib/format";
 import { saveReceipt } from "@/lib/receipts";
 import { RateCall } from "./rate-call";
@@ -47,9 +49,10 @@ export function Playground({ skillKey, liveEnabled = false }: { skillKey: string
   const [phase, setPhase] = useState<Phase>("idle");
   const runId = useRef(0);
   const config = useConfig();
-  const { isConnected } = useAccount();
+  const { isConnected, address } = useAccount();
   const { openConnectModal } = useConnectModal();
   const [freeLeft, setFreeLeft] = useState<number | null>(null);
+  const [holderLeft, setHolderLeft] = useState<number | null>(null);
   const [paid, setPaid] = useState<{ tx: string; account: `0x${string}` } | null>(null);
 
   useEffect(() => {
@@ -70,7 +73,20 @@ export function Playground({ skillKey, liveEnabled = false }: { skillKey: string
     };
   }, [skillKey]);
 
-  async function runFree() {
+  /** A holder pass for today: one signature a day, kept in this browser, proving which wallet holds MERX. */
+  async function holderPass(): Promise<string | null> {
+    if (!address) return null;
+    const day = utcDay();
+    const stored = `merx-holder-pass:${address}:${day}`;
+    const saved = localStorage.getItem(stored);
+    if (saved) return saved;
+    const signature = await signMessage(config, { account: address, message: holderPassMessage(getAddress(address), day) });
+    const pass = btoa(JSON.stringify({ address, day, signature }));
+    localStorage.setItem(stored, pass);
+    return pass;
+  }
+
+  async function runFree(asHolder = false) {
     const id = ++runId.current;
     setPaid(null);
     const push = (l: Line) => id === runId.current && setLines((prev) => [...prev, l]);
@@ -78,9 +94,23 @@ export function Playground({ skillKey, liveEnabled = false }: { skillKey: string
     setPhase("running");
     const parsed = parseInput();
     if (!parsed) return;
-    push({ text: `→ POST /api/trial/${skillKey}  (free call, no payment)`, tone: "eth" });
+    let pass: string | null = null;
+    if (asHolder) {
+      try {
+        pass = await holderPass();
+      } catch {
+        push({ text: "✗ You cancelled the holder pass signature. Nothing was used.", tone: "danger" });
+        if (id === runId.current) setPhase("blocked");
+        return;
+      }
+    }
+    push({ text: `→ POST /api/trial/${skillKey}  (${pass ? "holder call" : "free call"}, no payment)`, tone: "eth" });
     try {
-      const res = await fetch(`/api/trial/${skillKey}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(parsed) });
+      const res = await fetch(`/api/trial/${skillKey}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(pass ? { "x-merx-holder-pass": pass } : {}) },
+        body: JSON.stringify(parsed),
+      });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         push({ text: `← ${res.status} ${body.error ?? ""}`.trim(), tone: "danger" });
@@ -89,9 +119,16 @@ export function Playground({ skillKey, liveEnabled = false }: { skillKey: string
         if (id === runId.current) setPhase(res.status === 400 ? "invalid" : "blocked");
         return;
       }
-      const left = Number(res.headers.get("x-trial-remaining"));
-      if (Number.isFinite(left)) setFreeLeft(left);
-      push({ text: `← 200 OK  (free call · ${Number.isFinite(left) ? left : "?"} left today)`, tone: "ok" });
+      const holderLeftNow = res.headers.get("x-holder-remaining");
+      if (holderLeftNow !== null) {
+        setHolderLeft(Number(holderLeftNow));
+        push({ text: `← 200 OK  (holder call · ${holderLeftNow} holder calls left today)`, tone: "ok" });
+      } else {
+        const left = Number(res.headers.get("x-trial-remaining"));
+        if (Number.isFinite(left)) setFreeLeft(left);
+        if (pass) setHolderLeft(0);
+        push({ text: `← 200 OK  (free call · ${Number.isFinite(left) ? left : "?"} left today)`, tone: "ok" });
+      }
       for (const l of JSON.stringify(body, null, 2).split("\n")) push({ text: `  ${l}` });
       push({ text: "  No payment was made. Paid calls have no size limit and come with a receipt.", tone: "muted" });
       if (id === runId.current) setPhase("done");
@@ -277,12 +314,26 @@ export function Playground({ skillKey, liveEnabled = false }: { skillKey: string
           <>
               <button
                 type="button"
-                onClick={runFree}
+                onClick={() => runFree()}
                 disabled={phase === "running" || freeLeft === 0}
                 className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-line-strong text-sm text-fg transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {freeLeft === 0 ? "Free calls used for today" : `Try free${freeLeft === null ? "" : ` · ${freeLeft} left today`}`}
               </button>
+              {CONTRACT_ADDRESS && (
+                <button
+                  type="button"
+                  onClick={() => (isConnected ? runFree(true) : openConnectModal?.())}
+                  disabled={phase === "running" || holderLeft === 0}
+                  className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-signal/50 text-sm text-signal transition-colors hover:bg-signal/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {!isConnected
+                    ? `Connect to use $${TOKEN_SYMBOL} holder calls`
+                    : holderLeft === 0
+                      ? "Holder calls used for today"
+                      : `Use a $${TOKEN_SYMBOL} holder call${holderLeft === null ? "" : ` · ${holderLeft} left`}`}
+                </button>
+              )}
               <p className="text-[11px] leading-relaxed text-fg-subtle">Free calls take small inputs and need no wallet. Paid calls below have no limit.</p>
               {!liveEnabled && (
                 <p className="rounded-lg border border-amber/30 bg-amber/5 px-3 py-2 text-xs text-amber">

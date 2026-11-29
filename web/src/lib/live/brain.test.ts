@@ -133,7 +133,7 @@ describe("hybrid: Herald", () => {
 
 describe("Claude budget", () => {
   it("caps calls per tier per UTC day and resets the next day", () => {
-    const budget = new AiBudget(() => ({ paid: 2, trial: 1, eval: 0 }));
+    const budget = new AiBudget(() => ({ paid: 2, trial: 1, holder: 0, eval: 0 }));
     const day1 = Date.parse("2026-11-29T10:00:00Z");
     assert.equal(budget.take("paid", day1), true);
     assert.equal(budget.take("paid", day1), true);
@@ -151,7 +151,7 @@ describe("Claude budget", () => {
 describe("Claude budget across restarts", () => {
   it("adds counts saved earlier the same day, and ignores another day's", () => {
     const now = Date.parse("2026-11-29T10:00:00Z");
-    const budget = new AiBudget(() => ({ paid: 5, trial: 5, eval: 5 }));
+    const budget = new AiBudget(() => ({ paid: 5, trial: 5, holder: 5, eval: 5 }));
     assert.equal(budget.take("paid", now), true);
     budget.restore({ day: "2026-11-29", used: { paid: 3 } }, now);
     assert.equal(budget.snapshot(now).used.paid, 4);

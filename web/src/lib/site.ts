@@ -1,8 +1,12 @@
 // Set NEXT_PUBLIC_SITE_URL at build time (it is inlined into client code) to serve the site from another address.
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://merxagent.com").replace(/\/+$/, "");
 
-/** The $MERX token contract on chain 4663. Null until it is deployed; every place that shows it is hidden meanwhile. */
-export const CONTRACT_ADDRESS = null as `0x${string}` | null;
+/**
+ * The $MERX token contract on chain 4663, set at build time with NEXT_PUBLIC_MERX_TOKEN_ADDRESS. Null until launch:
+ * every place that shows it is hidden and every holder benefit stays off meanwhile.
+ */
+const TOKEN_ENV = process.env.NEXT_PUBLIC_MERX_TOKEN_ADDRESS?.trim() ?? "";
+export const CONTRACT_ADDRESS = (/^0x[0-9a-fA-F]{40}$/.test(TOKEN_ENV) ? TOKEN_ENV : null) as `0x${string}` | null;
 export const TOKEN_SYMBOL = "MERX";
 
 /** The project's X account. Null until one exists; the X links are hidden meanwhile. */

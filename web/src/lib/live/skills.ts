@@ -11,6 +11,7 @@ import { analyzeUrl, checkUrl, MAX_URL_CHARS } from "./url-risk.ts";
 import { auditPackages, ECOSYSTEMS, MAX_PACKAGES, packagesFromManifest, packageTrust, type Ecosystem, type PackageRef } from "./patch.ts";
 import { MAX_SUMMARY_CHARS, readPage, summarizeText, WIKI_LANGS, wikiLookup } from "./sage.ts";
 import { defiStats, MAX_TOKENS, tokenPrices } from "./ticker.ts";
+import type { AiTier } from "./ai.ts";
 import { cryptoNews, hnSearch, socialSearch } from "./herald.ts";
 import {
   hybridAudit,
@@ -53,7 +54,10 @@ export interface LiveSkill<I = unknown, O = unknown> {
 }
 
 /** The same context with Claude on the free-call budget: trials and Studio test runs never spend the paid budget. */
-export const asTrial = (ctx: LiveContext): LiveContext => (ctx.ai ? { ...ctx, ai: { ...ctx.ai, tier: "trial" } } : ctx);
+export const asTrial = (ctx: LiveContext): LiveContext => asTier(ctx, "trial");
+
+/** The same context with Claude and Grok drawing on another budget (for example a MERX holder's free calls). */
+export const asTier = (ctx: LiveContext, tier: AiTier): LiveContext => (ctx.ai ? { ...ctx, ai: { ...ctx.ai, tier } } : ctx);
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 

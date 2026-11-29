@@ -13,7 +13,9 @@ import { getAddress, isAddress } from "viem";
 import { activeListings } from "@/lib/listings";
 import { recordSettledSale } from "@/lib/live/record-sale";
 import { getRuntime, liveStatus, settlementReady } from "@/lib/live/runtime";
-import { asTrial } from "@/lib/live/skills";
+import { DailyCounter, sellerTierOf } from "@/lib/holders";
+import { asTier, asTrial } from "@/lib/live/skills";
+import { SELLER_TIERS } from "@/lib/merx-terms";
 import { TrialLimiter } from "@/lib/live/trial";
 import { announce, metaFromPath, metaKey, privateQuote, privateSalesEnabled, type PrivateQuote } from "@/lib/private-sales";
 import { SITE_URL } from "@/lib/site";
@@ -29,9 +31,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const MAX_INPUT = 20_000;
 
-// Merx pays the relayer gas and the skills behind every hosted call, so hosted calls are capped per day: per seller
-// wallet and per buyer wallet. A seller paying their own agent moves no money and is refused outright.
-const perSeller = new TrialLimiter(500, 5_000);
+// Merx pays the relayer gas and the skills behind every hosted call, so hosted calls are capped per day: per seller,
+// by the seller's MERX tier, and per buyer wallet. A seller paying their own agent moves no money and is refused.
+const perSeller = new DailyCounter();
 const perBuyer = new TrialLimiter(100, 5_000);
 const MIN_PRICE = 0.001;
 
@@ -96,14 +98,18 @@ export async function POST(request: Request, ctx: RouteContext<"/api/studio/x402
   const runtime = getRuntime();
   if (!runtime.status.enabled) return corsJson(503, { error: "payments_not_configured", detail: "Payments are temporarily unavailable. Nothing was charged." });
   if (!(await settlementReady()).ready) return corsJson(503, { error: "settlement_unavailable", detail: "Settlement is temporarily unavailable. Nothing was charged; try again shortly." });
+  const endpoint = `${SITE_URL}/api/studio/x402/${agent.id}/${seller.path}`;
+  // The seller's tier comes from the MERX held by the wallet that owns the agent: the pay-to wallet, or for a private
+  // sale the wallet that signed its listing. Before the token launches every seller is on the standard tier.
+  const owner = seller.kind === "wallet" ? seller.address : ((await activeListings().catch(() => [])).find((l) => l.endpoint === endpoint)?.payTo ?? null);
+  const tier = owner ? await sellerTierOf(owner) : SELLER_TIERS[0];
   if (payer) {
-    if (perSeller.take(seller.key) === null || perBuyer.take(payer) === null) {
+    if (perSeller.take(seller.key, tier.hostedPerDay) === null || perBuyer.take(payer) === null) {
       return corsJson(429, { error: "daily_limit", detail: "This hosted agent has reached today's call limit. Nothing was charged; try again tomorrow." });
     }
   }
-  // Hosted calls draw on the AI budget Merx funds for free use, not on the budget paid house calls rely on.
-  const run = studioPaidRunner(() => asTrial(runtime.context));
-  const endpoint = `${SITE_URL}/api/studio/x402/${agent.id}/${seller.path}`;
+  // Hosted calls draw on the AI budget Merx funds for free use; Holder Pro sellers get the paid budget, with live X search.
+  const run = studioPaidRunner(() => (tier.id === "pro" ? asTier(runtime.context, "paid") : asTrial(runtime.context)));
   // A private quote's address is recomputed from the nonce the buyer echoes back, so quote and payment agree.
   const stealth: PrivateQuote | null = seller.kind === "private" ? privateQuote(seller.meta, (payment?.accepted?.extra?.stealth as { nonce?: unknown } | undefined)?.nonce) : null;
   const response = await handlePaidRequest(request, {

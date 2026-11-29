@@ -11,6 +11,8 @@ services:
         NEXT_PUBLIC_SITE_URL: https://merxagent.com
         # Public Reown (WalletConnect) project id; mobile and QR-code wallets need it.
         NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: 7e5433879d848ff9187f38df4996fc30
+        # The $MERX contract. Empty until launch; setting it shows the address and switches on every holder benefit.
+        NEXT_PUBLIC_MERX_TOKEN_ADDRESS: ""
     image: agent-market:latest
     container_name: agent-market
     restart: unless-stopped

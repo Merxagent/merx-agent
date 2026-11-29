@@ -15,10 +15,10 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type * as z from "zod/v4";
 
-/** Who is paying for a call: a buyer, a free trial or Studio test, or the published evaluation run. */
-export type AiTier = "paid" | "trial" | "eval";
+/** Who is paying for a call: a buyer, a free trial or Studio test, a MERX holder's free call, or the evaluation run. */
+export type AiTier = "paid" | "trial" | "holder" | "eval";
 export type TierCounts = Record<AiTier, number>;
-const ZERO: TierCounts = { paid: 0, trial: 0, eval: 0 };
+const ZERO: TierCounts = { paid: 0, trial: 0, holder: 0, eval: 0 };
 
 export interface AiRequest<S extends z.ZodType> {
   /** Short name of the job, for the usage counters. */
@@ -63,6 +63,7 @@ export function aiConfig() {
     limits: {
       paid: envCount(process.env.MERX_AI_DAILY_CALLS, 300),
       trial: envCount(process.env.MERX_AI_TRIAL_DAILY_CALLS, 60),
+      holder: envCount(process.env.MERX_AI_HOLDER_DAILY_CALLS, 300),
       eval: envCount(process.env.MERX_AI_EVAL_DAILY_CALLS, 500),
     } as TierCounts,
   };

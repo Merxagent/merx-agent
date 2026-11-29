@@ -1,4 +1,5 @@
 import { CORS_HEADERS } from "@merxagent/sdk/seller";
+import { DailyCounter, holderAllowance, merxToken, verifyHolderPass } from "@/lib/holders";
 import { getRuntime } from "@/lib/live/runtime";
 import { LIVE_SKILLS } from "@/lib/live/skills";
 import { TRIAL_CALLS_PER_DAY, visitorKey } from "@/lib/live/trial";
@@ -8,18 +9,39 @@ import { corsJson } from "@/lib/http";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+/** MERX holders' free AI calls, counted per wallet per UTC day against what their holding allows. */
+const holderCalls = new DailyCounter();
+const PASS_HEADER = "x-merx-holder-pass";
+
 export function OPTIONS() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+  return new Response(null, { status: 204, headers: { ...CORS_HEADERS, "access-control-allow-headers": `content-type, ${PASS_HEADER}` } });
 }
 
-/** How many free calls this visitor has left today. */
+/** The holder behind a request and their allowance today, or null when there is no valid pass or no token yet. */
+async function holderOf(request: Request) {
+  if (!merxToken()) return null;
+  const wallet = await verifyHolderPass(request.headers.get(PASS_HEADER));
+  if (!wallet) return null;
+  const allowance = await holderAllowance(wallet);
+  return { key: wallet.toLowerCase(), allowance, remaining: holderCalls.remaining(wallet.toLowerCase(), allowance) };
+}
+
+/** How many free calls this visitor has left today, and, with a holder pass, their holder calls. */
 export async function GET(request: Request, ctx: RouteContext<"/api/trial/[agent]/[skill]">) {
   const { agent, skill } = await ctx.params;
   if (!LIVE_SKILLS[`${agent}/${skill}`]) return corsJson(404, { error: "unknown_skill" });
-  return corsJson(200, { perDay: TRIAL_CALLS_PER_DAY, remaining: limiter.remaining(await visitorKey(request)) });
+  const holder = await holderOf(request);
+  return corsJson(200, {
+    perDay: TRIAL_CALLS_PER_DAY,
+    remaining: limiter.remaining(await visitorKey(request)),
+    holder: holder ? { perDay: holder.allowance, remaining: holder.remaining } : null,
+  });
 }
 
-/** Runs the skill for free on a small input, a few times a day. No payment, no receipt. */
+/**
+ * Runs the skill for free on a small input. A visitor gets a few calls a day; a MERX holder with a valid pass uses
+ * their own daily allowance first. No payment, no receipt.
+ */
 export async function POST(request: Request, ctx: RouteContext<"/api/trial/[agent]/[skill]">) {
   const { agent, skill } = await ctx.params;
   const key = `${agent}/${skill}`;
@@ -32,6 +54,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/trial/[agen
     body = raw ? JSON.parse(raw) : {};
   } catch {
     return corsJson(400, { error: "invalid_json" });
+  }
+  const holder = await holderOf(request);
+  if (holder && holder.remaining > 0) {
+    const free = { take: (k: string) => holderCalls.take(k, holder.allowance), refund: (k: string) => holderCalls.refund(k) };
+    const result = await runTrial(key, body, holder.key, () => getRuntime().context, free, "holder", "You have used today's holder calls.");
+    if (!result.ok) return corsJson(result.status, { error: result.error, ...(result.detail ? { detail: result.detail } : {}) });
+    return corsJson(200, result.output, { "x-holder-remaining": String(result.remaining) });
   }
   const result = await runTrial(key, body, await visitorKey(request), () => getRuntime().context);
   if (!result.ok) return corsJson(result.status, { error: result.error, ...(result.detail ? { detail: result.detail } : {}) });

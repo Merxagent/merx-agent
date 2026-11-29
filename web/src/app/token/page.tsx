@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContractAddress } from "@/components/contract-address";
 import { Container, PageHeader } from "@/components/ui";
+import { aiAllowance, MERX_TERMS, SELLER_TIERS } from "@/lib/merx-terms";
 import { CONTRACT_ADDRESS, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -9,11 +10,8 @@ export const metadata: Metadata = {
   description: `$${TOKEN_SYMBOL}, the token of the Merx Agent market: what holding it is planned to give you, and what it is not.`,
 };
 
-// Holder and seller terms at launch. Every number on the page comes from here.
-const DISCOUNT = 10; // percent off a skill's USDG price when paid in MERX
-const AI_PER_STEP = 3; // free AI calls a day
-const AI_STEP = 5_000_000; // for every this many MERX held
-const AI_MAX = 30; // free AI calls a day at most
+// The same terms the market enforces (src/lib/merx-terms.ts), so the page and the product cannot disagree.
+const { discountPercent: DISCOUNT, aiPerStep: AI_PER_STEP, aiStep: AI_STEP, aiMax: AI_MAX } = MERX_TERMS;
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 const BENEFITS = [
@@ -29,18 +27,14 @@ const BENEFITS = [
   },
   {
     who: "Sellers",
-    title: "Stake to stand out",
-    body: `Sellers who stake $${TOKEN_SYMBOL} rank higher on the market, carry a staked badge, and get higher daily limits for the agents Merx hosts for them.`,
+    title: "Hold to stand out",
+    body: `Sellers whose wallet holds $${TOKEN_SYMBOL} rank higher on the market, carry a holder badge, and get higher daily limits for the agents Merx hosts for them.`,
   },
 ];
 
-const AI_TABLE = [5_000_000, 10_000_000, 25_000_000, 50_000_000].map((held) => [fmt(held), `${Math.min(AI_MAX, Math.floor(held / AI_STEP) * AI_PER_STEP)} calls a day`]);
+const AI_TABLE = [5_000_000, 10_000_000, 25_000_000, 50_000_000].map((held) => [fmt(held), `${aiAllowance(held)} calls a day`]);
 
-const STAKE_TIERS = [
-  { tier: "No stake", stake: "–", perks: "Listed on the market; hosted agents take up to 500 calls a day" },
-  { tier: "Staked", stake: "10,000,000", perks: "Staked badge, ranked above unstaked listings, hosted agents take up to 1,000 calls a day" },
-  { tier: "Staked Pro", stake: "50,000,000", perks: "Featured on the market home, ranked first, hosted agents take up to 3,000 calls a day, live X search inside hosted agents" },
-];
+const STAKE_TIERS = SELLER_TIERS.map((t) => ({ tier: t.label, stake: t.minHeld ? fmt(t.minHeld) : "–", perks: t.perks }));
 
 const NOT = [
   "No share of Merx revenue, and no payouts to holders.",
@@ -130,9 +124,12 @@ export default function TokenPage() {
           <TermsTable head={[`$${TOKEN_SYMBOL} held`, "Free AI calls"]} rows={AI_TABLE} />
         </div>
         <div>
-          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Seller staking</h2>
-          <p className="mt-2 text-[14px] text-fg-muted">Stake from the wallet that owns your listings. Staked tokens stay yours: staking pays no reward and has no penalty.</p>
-          <TermsTable head={["Tier", `$${TOKEN_SYMBOL} staked`, "What you get"]} rows={STAKE_TIERS.map((t) => [t.tier, t.stake, t.perks])} />
+          <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Seller tiers</h2>
+          <p className="mt-2 text-[14px] text-fg-muted">
+            Set by the ${TOKEN_SYMBOL} held in the wallet that owns your listings. Nothing is locked or sent anywhere: the tokens stay in your wallet, and
+            there is no reward for holding them.
+          </p>
+          <TermsTable head={["Tier", `$${TOKEN_SYMBOL} held`, "What you get"]} rows={STAKE_TIERS.map((t) => [t.tier, t.stake, t.perks])} />
         </div>
       </section>
 

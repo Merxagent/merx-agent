@@ -1,9 +1,20 @@
-import { CORS_HEADERS, handlePaidRequest, HEADER_PAYMENT_RESPONSE, ROBINHOOD, tryDecodeHeader, type SettleResponse } from "@merxagent/sdk/seller";
+import {
+  CORS_HEADERS,
+  handlePaidRequest,
+  HEADER_PAYMENT_RESPONSE,
+  HEADER_PAYMENT_SIGNATURE,
+  ROBINHOOD,
+  tryDecodeHeader,
+  type PaymentPayload,
+  type SettleResponse,
+} from "@merxagent/sdk/seller";
 import { after } from "next/server";
 import { getAddress, isAddress } from "viem";
 import { activeListings } from "@/lib/listings";
 import { recordSettledSale } from "@/lib/live/record-sale";
 import { getRuntime, liveStatus, settlementReady } from "@/lib/live/runtime";
+import { asTrial } from "@/lib/live/skills";
+import { TrialLimiter } from "@/lib/live/trial";
 import { SITE_URL } from "@/lib/site";
 import { runStudio, stepCost } from "@/lib/studio";
 import { loadStudioAgent, STUDIO_SKILLS, studioPaidRunner } from "@/lib/studio-server";
@@ -16,6 +27,12 @@ import { corsJson } from "@/lib/http";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 const MAX_INPUT = 20_000;
+
+// Merx pays the relayer gas and the skills behind every hosted call, so hosted calls are capped per day: per seller
+// wallet and per buyer wallet. A seller paying their own agent moves no money and is refused outright.
+const perSeller = new TrialLimiter(500, 5_000);
+const perBuyer = new TrialLimiter(100, 5_000);
+const MIN_PRICE = 0.001;
 
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -54,10 +71,24 @@ export async function POST(request: Request, ctx: RouteContext<"/api/studio/x402
   const r = await resolve(ctx);
   if ("error" in r) return r.error;
   const { agent, payTo } = r;
+  const floor = Math.max(MIN_PRICE, stepCost(agent, STUDIO_SKILLS));
+  if (Number(agent.price) < floor) {
+    return corsJson(409, { error: "price_below_cost", detail: `This agent's price is below the ${floor} USDG its skills cost, so Merx does not host it. Save a copy with a higher price.` });
+  }
+  const payer = tryDecodeHeader<PaymentPayload>(request.headers.get(HEADER_PAYMENT_SIGNATURE))?.payload?.authorization?.from?.toLowerCase();
+  if (payer && payer === payTo.toLowerCase()) {
+    return corsJson(403, { error: "self_payment", detail: "A seller cannot pay their own agent. Test it for free in Merx Studio. Nothing was charged." });
+  }
   const runtime = getRuntime();
   if (!runtime.status.enabled) return corsJson(503, { error: "payments_not_configured", detail: "Payments are temporarily unavailable. Nothing was charged." });
   if (!(await settlementReady()).ready) return corsJson(503, { error: "settlement_unavailable", detail: "Settlement is temporarily unavailable. Nothing was charged; try again shortly." });
-  const run = studioPaidRunner(() => runtime.context);
+  if (payer) {
+    if (perSeller.take(payTo.toLowerCase()) === null || perBuyer.take(payer) === null) {
+      return corsJson(429, { error: "daily_limit", detail: "This hosted agent has reached today's call limit. Nothing was charged; try again tomorrow." });
+    }
+  }
+  // Hosted calls draw on the AI budget Merx funds for free use, not on the budget paid house calls rely on.
+  const run = studioPaidRunner(() => asTrial(runtime.context));
   const endpoint = `${SITE_URL}/api/studio/x402/${agent.id}/${payTo}`;
   const response = await handlePaidRequest(request, {
     price: agent.price,
@@ -86,6 +117,10 @@ export async function POST(request: Request, ctx: RouteContext<"/api/studio/x402
   });
   // A sale of a Studio agent that is listed on the market counts toward that listing's numbers, like any other sale.
   const settlement = response.ok ? tryDecodeHeader<SettleResponse>(response.headers.get(HEADER_PAYMENT_RESPONSE)) : null;
+  if (payer && !settlement?.transaction) {
+    perSeller.refund(payTo.toLowerCase());
+    perBuyer.refund(payer);
+  }
   if (settlement?.transaction) {
     after(async () => {
       const listing = (await activeListings().catch(() => [])).find((l) => l.endpoint === endpoint);

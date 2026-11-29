@@ -1,6 +1,7 @@
 // The paid skills Merx Agent runs on mainnet (chain 4663). Prices are in USDG.
 
-import type { Hex, PublicClient } from "viem";
+import type { Address, Hex, PublicClient } from "viem";
+import { priorsCredit, type CreditRecord } from "./priors.ts";
 import { chainSnapshot, parseAddress, profileWallet, type ChainReads } from "./chain-reads.ts";
 import { MAX_SCAN_CHARS, scanText } from "./injection.ts";
 import { MAX_PII_CHARS, PII_TYPES, redactPii, type PiiType } from "./pii.ts";
@@ -43,6 +44,8 @@ export interface LiveContext {
   network: string;
   /** Claude for the hybrid skills. Absent or null means rules only. */
   ai?: AiContext | null;
+  /** Reads an address's Priors credit record; tests pass a fake. Defaults to the live Priors check API. */
+  credit?: (address: Address) => Promise<CreditRecord | null>;
 }
 
 export interface LiveSkill<I = unknown, O = unknown> {
@@ -98,13 +101,17 @@ const textSentiment: LiveSkill<{ text: string }> = {
 const walletProfiler: LiveSkill<{ address: `0x${string}` }> = {
   key: "tally/wallet-profiler",
   price: "0.01",
-  description: "Live ETH and USDG balances, activity, contract check and ERC-8004 identities for any address on chain 4663.",
+  description: "Live ETH and USDG balances, activity, contract check, ERC-8004 identities and Priors loan record for any address on chain 4663.",
   validate(input) {
     const address = isObject(input) ? parseAddress(input.address) : null;
     return address ? { ok: true, value: { address } } : { ok: false, error: "address must be a 0x address" };
   },
   async run({ address }, ctx) {
-    return hybridWallet(await profileWallet(ctx.client, ctx.reads, address, ctx.network), ctx.ai);
+    // The credit record is an extra fact: when Priors cannot be reached the profile is still answered, with credit null.
+    const [profile, credit] = await Promise.all([profileWallet(ctx.client, ctx.reads, address, ctx.network), (ctx.credit ?? priorsCredit)(address)]);
+    if (credit?.verdict === "repaid") profile.labels.push("priors-repaid");
+    if (credit?.verdict === "defaulted") profile.labels.push("priors-defaulted");
+    return hybridWallet({ ...profile, credit }, ctx.ai);
   },
 };
 

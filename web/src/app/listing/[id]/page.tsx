@@ -9,6 +9,7 @@ import { Container, Notice, Price } from "@/components/ui";
 import { explorerAddressUrl } from "@/lib/chain";
 import { shortHex } from "@/lib/format";
 import { findListing, HIDE_AFTER_FAILURES } from "@/lib/listings";
+import { priorsCredit, type CreditRecord } from "@/lib/live/priors";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
@@ -35,11 +36,35 @@ function Schema({ title, fields }: { title: string; fields: Record<string, strin
   );
 }
 
+/** The seller's loan record on Priors, in a few words, linked to where it can be checked. */
+function CreditLine({ credit }: { credit: CreditRecord | null }) {
+  if (!credit) return <span className="text-fg-subtle">unavailable</span>;
+  const repaid = credit.agents.reduce((n, a) => n + a.loansRepaid, 0);
+  const text =
+    credit.verdict === "repaid"
+      ? `${repaid} ${repaid === 1 ? "loan" : "loans"} repaid`
+      : credit.verdict === "defaulted"
+        ? "defaulted on a loan"
+        : credit.verdict === "no repayments yet"
+          ? "borrowing, none repaid yet"
+          : "no record";
+  const tone = credit.verdict === "defaulted" ? "text-danger" : credit.verdict === "repaid" ? "text-ok" : "text-fg-muted";
+  const href = credit.agents.length === 1 ? credit.agents[0].page : credit.checkUrl;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={`${tone} hover:underline`}>
+      {text} ↗
+    </a>
+  );
+}
+
 export default async function ListingPage(props: PageProps<"/listing/[id]">) {
   const { id } = await props.params;
   const l = await findListing(id).catch(() => null);
   if (!l) notFound();
   const hidden = l.failures >= HIDE_AFTER_FAILURES;
+  const isPrivate = l.endpoint.includes("/st:eth:");
+  // Private listings are never looked up, so their owner's wallet is not sent anywhere.
+  const credit = isPrivate ? undefined : await priorsCredit(l.payTo);
   const snippet = `const { output, receipt } = await merx.fetchWithPayment(\n  "${l.endpoint}",\n  ${JSON.stringify(l.sampleInput, null, 2).replace(/\n/g, "\n  ")},\n);`;
 
   return (
@@ -81,7 +106,7 @@ export default async function ListingPage(props: PageProps<"/listing/[id]">) {
             <div className="flex justify-between gap-4">
               <dt className="text-fg-subtle">Paid to</dt>
               <dd className="font-mono text-[13px]">
-                {l.endpoint.includes("/st:eth:") ? (
+                {isPrivate ? (
                   <a href="/private" className="font-sans hover:text-signal">
                     a new private address per call
                   </a>
@@ -96,6 +121,19 @@ export default async function ListingPage(props: PageProps<"/listing/[id]">) {
               <dt className="text-fg-subtle">Last check</dt>
               <dd className={hidden ? "text-amber" : "text-ok"}>{hidden ? "failing" : "valid quote"}</dd>
             </div>
+            {credit !== undefined && (
+              <div className="flex justify-between gap-4">
+                <dt className="text-fg-subtle">
+                  Credit record{" "}
+                  <a href="https://priors.trade" target="_blank" rel="noopener noreferrer" className="text-[11px] hover:text-signal">
+                    (Priors)
+                  </a>
+                </dt>
+                <dd className="text-right">
+                  <CreditLine credit={credit} />
+                </dd>
+              </div>
+            )}
           </dl>
           <div className="mt-5 border-t border-line pt-4">
             <RemoveListing id={l.id} owner={l.payTo} />

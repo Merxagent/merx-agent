@@ -1,6 +1,7 @@
 // Tally · on-chain reads. The client is injected so this can be tested offline.
 
 import { formatGwei, formatUnits, getAddress, isAddress, parseAbi, type Address, type PublicClient } from "viem";
+import type { CreditRecord } from "./priors.ts";
 
 const ERC20 = parseAbi(["function balanceOf(address) view returns (uint256)"]);
 const ERC721 = parseAbi(["function balanceOf(address owner) view returns (uint256)"]);
@@ -22,6 +23,8 @@ export interface WalletProfile {
   transactions: number;
   agentIdentities: number | null;
   labels: string[];
+  /** The address's agents' loan record on Priors, or null when Priors could not be read. Absent in plain chain reads. */
+  credit?: CreditRecord | null;
 }
 
 export function parseAddress(value: unknown): Address | null {

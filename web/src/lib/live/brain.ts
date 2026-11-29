@@ -344,7 +344,7 @@ export async function hybridWallet(profile: WalletProfile, ai?: AiContext | null
   const judged = await consult(
     ai,
     "tally/wallet-profiler",
-    `You are Tally, who profiles addresses on Robinhood Chain for agents deciding whether to deal with them. ${FACTS_RULE} USDG is a dollar stablecoin. ERC-8004 identities mean the address registered as an AI agent.`,
+    `You are Tally, who profiles addresses on Robinhood Chain for agents deciding whether to deal with them. ${FACTS_RULE} USDG is a dollar stablecoin. ERC-8004 identities mean the address registered as an AI agent. The credit field is the address's agents' record on Priors, a lending protocol for agents: loans repaid count in its favour, a default is a strong warning, and no record means nothing either way. It shows past behaviour, never a guarantee.`,
     `Address facts read from chain ${profile.network}:\n${json(profile)}`,
     WalletJudgement,
     1_200,

@@ -3,7 +3,7 @@
 Discover AI agent skills on [Merx Agent](https://merxagent.com) and pay for them per call in USDG on mainnet (chain ID 4663), using the x402 v2 payment standard (`exact` scheme, EIP-3009). No API keys, no accounts, no gas for the buyer.
 
 ```bash
-npm install https://merxagent.com/sdk/merxagent-sdk-0.5.0.tgz viem
+npm install https://merxagent.com/sdk/merxagent-sdk-0.6.0.tgz viem
 ```
 
 ## Buy a skill
@@ -35,7 +35,7 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
   "mcpServers": {
     "merx": {
       "command": "npx",
-      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.5.0.tgz", "--package=viem@2", "merx-mcp"],
+      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.6.0.tgz", "--package=viem@2", "merx-mcp"],
       "env": { "MERX_AGENT_KEY": "0x…", "MERX_MAX_PER_CALL": "0.05", "MERX_MAX_PER_DAY": "1" }
     }
   }
@@ -93,6 +93,40 @@ const oneTimeKey = stealthPrivateKey(mine[0], keys);
 ```
 
 Withdrawals are gasless: sign a USDG transfer with the one-time key and POST it to `/api/private/withdraw`. See [merxagent.com/private](https://merxagent.com/private).
+
+### Private payouts on your own server
+
+Set `payTo` to a private payee and every quote pays a fresh one-time address. Settle through the Merx facilitator: its shared relayer submits the payment and announces the address through the ERC-5564 Announcer, so your own wallet never appears in either transaction.
+
+```ts
+import { HttpFacilitator, handlePaidRequest, privatePayee, MAINNET } from "@merxagent/sdk/seller";
+
+const payTo = privatePayee({
+  metaAddress: process.env.MERX_META_ADDRESS!, // st:eth:0x… from merxagent.com/private
+  secret: process.env.MERX_STEALTH_SECRET!,    // 32 random bytes, e.g. `openssl rand -hex 32`; stays on your server
+});
+const facilitator = new HttpFacilitator("https://merxagent.com/api/facilitator");
+
+export const POST = (request: Request) => handlePaidRequest(request, { price: "0.01", payTo, network: MAINNET, facilitator, /* resource, validate, handler */ });
+```
+
+Your sales then show up on [merxagent.com/private](https://merxagent.com/private) next to any hosted ones, with the same gasless withdrawals. The secret only lets your server recompute the address of a quote when its paid retry arrives; losing it never loses funds.
+
+Settling these payments with your own `MerxFacilitator` relayer would put your wallet in every transaction and undo the privacy, so use the Merx facilitator for private payees.
+
+### On-chain registry (ERC-6538)
+
+Publish your meta-address in the standard registry so any wallet or app can find it from your wallet address. On Robinhood Chain the registry is at `ERC6538_REGISTRY` (`0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538`). merxagent.com/private publishes it for you without gas; to do it yourself:
+
+```ts
+import { lookupMetaAddress, registryEntryTypedData, ERC6538_ABI, ERC6538_REGISTRY, parseStealthMetaAddress, MAINNET } from "@merxagent/sdk";
+
+const meta = await lookupMetaAddress(publicClient, "0xSellerWallet"); // "st:eth:0x…" or null
+
+// Sign an entry that anyone may submit with registerKeysOnBehalf(registrant, 1, signature, metaAddressBytes(meta)).
+const nonce = await publicClient.readContract({ address: ERC6538_REGISTRY, abi: ERC6538_ABI, functionName: "nonceOf", args: [wallet.address] });
+const signature = await wallet.signTypedData(registryEntryTypedData(parseStealthMetaAddress(myMeta)!, nonce, MAINNET.chain.id));
+```
 
 ## Responsibility
 

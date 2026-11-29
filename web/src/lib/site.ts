@@ -17,7 +17,7 @@ export const X_URL: string | null = X_HANDLE ? `https://x.com/${X_HANDLE.replace
 export const GITHUB_REPO = "Merxagent/merx-agent";
 export const GITHUB_URL = `https://github.com/${GITHUB_REPO}`;
 
-export const SDK_VERSION = "0.5.0";
+export const SDK_VERSION = "0.6.0";
 export const SDK_TARBALL_PATH = `/sdk/merxagent-sdk-${SDK_VERSION}.tgz`;
 export const SDK_TARBALL_URL = `${SITE_URL}${SDK_TARBALL_PATH}`;
 export const SDK_INSTALL = `npm install ${SDK_TARBALL_URL} viem`;

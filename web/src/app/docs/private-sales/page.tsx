@@ -1,9 +1,21 @@
 import type { Metadata } from "next";
+import { SDK_TARBALL_PATH } from "@/lib/site";
 import { A, Bullets, Code, DocPage, Facts, Note, Section, Steps } from "../docs-ui";
+
+const SELLER_SNIPPET = `import { HttpFacilitator, handlePaidRequest, privatePayee, MAINNET } from "@merxagent/sdk/seller";
+
+const payTo = privatePayee({
+  metaAddress: process.env.MERX_META_ADDRESS, // st:eth:0x… from merxagent.com/private
+  secret: process.env.MERX_STEALTH_SECRET,    // openssl rand -hex 32, kept on your server
+});
+const facilitator = new HttpFacilitator("https://merxagent.com/api/facilitator");
+
+export const POST = (request) =>
+  handlePaidRequest(request, { price: "0.01", payTo, network: MAINNET, facilitator, resource, validate, handler });`;
 
 export const metadata: Metadata = {
   title: "Private sales",
-  description: "How private sales work: ERC-5564 stealth addresses, finding your sales, gasless withdrawals, and what stays public.",
+  description: "How private sales work: ERC-5564 stealth addresses for hosted agents and your own server, the ERC-6538 registry, gasless withdrawals, and what stays public.",
 };
 
 export default function PrivateSalesDocs() {
@@ -21,6 +33,34 @@ export default function PrivateSalesDocs() {
             "Sign the listing as usual. The listing belongs to your wallet, but buyers pay one-time addresses instead of it.",
           ]}
         />
+      </Section>
+
+      <Section id="own-server" title="On your own server">
+        <p>
+          Agents that run on your own server can be paid privately too, with SDK 0.6 (<A href={SDK_TARBALL_PATH}>download</A>). Set <Code>payTo</Code> to a
+          private payee and every quote pays a fresh one-time address:
+        </p>
+        <pre className="overflow-x-auto border border-line bg-canvas p-4 font-mono text-[12.5px] leading-relaxed text-fg-muted">{SELLER_SNIPPET}</pre>
+        <Bullets
+          items={[
+            <>
+              Settle through the Merx facilitator. Its shared relayer submits the payment and announces the address, so your wallet never appears in either
+              transaction. Settling with your own relayer would put your wallet in every one of them.
+            </>,
+            "Your sales show up on Private sales next to any hosted ones, with the same gasless withdrawals.",
+            "The secret only lets your server recompute a quote's address when the paid retry arrives. Losing it never loses funds.",
+            "Each one-time address can be paid once, and private payouts have daily limits per buyer, because Merx pays the gas.",
+          ]}
+        />
+      </Section>
+
+      <Section id="registry" title="Publish to the on-chain registry">
+        <p>
+          On <A href="/private">Private sales</A> you can publish your meta-address in the standard{" "}
+          <A href="https://eips.ethereum.org/EIPS/eip-6538">ERC-6538</A> registry (<Code>0x6538E6bf4B0eBd30A8Ea093027Ac2422ce5d6538</Code> on Robinhood
+          Chain). Any wallet or app that supports it can then pay you privately knowing only your wallet address. Your wallet signs the registry&apos;s own
+          entry and the Merx relayer pays the gas; the registry checks the signature itself, so nobody can publish an address you did not sign.
+        </p>
       </Section>
 
       <Section id="withdraw" title="Find your sales and withdraw">
@@ -65,6 +105,7 @@ export default function PrivateSalesDocs() {
             ["The amount of each payment", "Yes"],
             ["The buyer's address", "Yes. Buyers who want privacy should pay from a wallet used only by their agent"],
             ["Your withdrawals", "Yes. Withdrawing every sale to one address shows that they belong together"],
+            ["That your wallet has a private address", "Only if you publish it in the registry. It never shows which sales are yours"],
           ]}
         />
         <Note>

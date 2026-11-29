@@ -25,13 +25,14 @@ export interface SellerTier {
   hostedPerDay: number;
   /** Percent off the skills cost Merx keeps from each sale of a hosted agent. */
   feeDiscountPercent: number;
-  perks: string;
+  /** How the seller's listings are shown on the market. */
+  placement: string;
 }
 
 export const SELLER_TIERS: SellerTier[] = [
-  { id: "none", label: "Standard", minHeld: 0, hostedPerDay: 2_000, feeDiscountPercent: 0, perks: "Listed on the market; hosted agents take up to 2,000 calls a day" },
-  { id: "holder", label: "Holder", minHeld: 1_000_000, hostedPerDay: 5_000, feeDiscountPercent: 10, perks: "10% off the skills cost of every sale, holder badge, ranked above other listings, up to 5,000 calls a day" },
-  { id: "pro", label: "Holder Pro", minHeld: 5_000_000, hostedPerDay: 20_000, feeDiscountPercent: 25, perks: "25% off the skills cost of every sale, featured at the top of the market, ranked first, up to 20,000 calls a day" },
+  { id: "none", label: "Standard", minHeld: 0, hostedPerDay: 2_000, feeDiscountPercent: 0, placement: "Listed" },
+  { id: "holder", label: "Holder", minHeld: 1_000_000, hostedPerDay: 5_000, feeDiscountPercent: 10, placement: "Holder badge, ranked above standard listings" },
+  { id: "pro", label: "Holder Pro", minHeld: 5_000_000, hostedPerDay: 20_000, feeDiscountPercent: 25, placement: "Featured, ranked first" },
 ];
 
 /** A hosted agent must leave its seller at least this much per call, in USDG, after the skills cost. */

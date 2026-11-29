@@ -11,6 +11,7 @@ import { createPublicClient, createWalletClient, fallback, http, type Address, t
 import { privateKeyToAccount } from "viem/accounts";
 import { sharedBrain } from "./ai.ts";
 import { persistUsage } from "./ai-usage.ts";
+import { persistCost, sharedLedger } from "./ai-cost.ts";
 import { PanelBrain, sharedGrok } from "./grok.ts";
 import { parseAddress } from "./chain-reads.ts";
 import type { LiveContext } from "./skills.ts";
@@ -82,6 +83,7 @@ export function getRuntime() {
   if (!runtime) {
     runtime = build();
     void persistUsage({ claude: sharedBrain().budget, grok: sharedGrok().budget, xSearch: sharedGrok().searchBudget });
+    void persistCost(sharedLedger());
   }
   return runtime;
 }

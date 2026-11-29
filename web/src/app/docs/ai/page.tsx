@@ -61,6 +61,14 @@ export default function AiDocs() {
           of 25, and got 40 of 40 sentiment labels right against 12 for rules alone. Every case and answer is on <A href="/methodology">Methodology</A>.
         </p>
       </Section>
+
+      <Section id="cost" title="What the AI costs">
+        <p>
+          Every model call is logged with what it cost: Claude from the tokens it used and its published price, Grok as xAI bills it. The last seven
+          days, per skill and per call, are in the <Code>aiCost</Code> field of <A href="/api/v1/live">/api/v1/live</A>, split by who paid: buyers,
+          free trials, holders and the evaluation run.
+        </p>
+      </Section>
     </DocPage>
   );
 }

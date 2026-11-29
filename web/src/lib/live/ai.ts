@@ -14,6 +14,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type * as z from "zod/v4";
+import { claudeCostUsd, sharedLedger, type CostLedger } from "./ai-cost.ts";
 
 /** Who is paying for a call: a buyer, a free trial or Studio test, a MERX holder's free call, or the evaluation run. */
 export type AiTier = "paid" | "trial" | "holder" | "eval";
@@ -133,6 +134,11 @@ export class ClaudeBrain implements Brain {
   private client: Anthropic | null = null;
   readonly budget = new AiBudget(() => aiConfig().limits);
   readonly stats = { calls: 0, failures: 0, refusals: 0, inputTokens: 0, outputTokens: 0, byTask: {} as Record<string, number> };
+  readonly ledger: CostLedger;
+
+  constructor(ledger: CostLedger = sharedLedger()) {
+    this.ledger = ledger;
+  }
 
   async ask<S extends z.ZodType>(request: AiRequest<S>, tier: AiTier): Promise<AiAnswer<z.infer<S>> | null> {
     const config = aiConfig();
@@ -151,6 +157,16 @@ export class ClaudeBrain implements Brain {
       this.stats.byTask[request.task] = (this.stats.byTask[request.task] ?? 0) + 1;
       this.stats.inputTokens += response.usage.input_tokens;
       this.stats.outputTokens += response.usage.output_tokens;
+      // Billed whatever the outcome, so refusals and unparsable answers are counted too.
+      this.ledger.record({
+        provider: "claude",
+        model: response.model,
+        task: request.task,
+        tier,
+        usd: claudeCostUsd(response.model, response.usage),
+        inputTokens: response.usage.input_tokens,
+        outputTokens: response.usage.output_tokens,
+      });
       if (response.stop_reason === "refusal") {
         this.stats.refusals += 1;
         return null;

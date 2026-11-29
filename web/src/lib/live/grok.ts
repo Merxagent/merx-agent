@@ -13,6 +13,7 @@
 
 import * as z from "zod/v4";
 import { AiBudget, envCount, type AiAnswer, type AiRequest, type AiTier, type Brain, type TierCounts } from "./ai.ts";
+import { sharedLedger, type CostLedger } from "./ai-cost.ts";
 
 export const DEFAULT_GROK_MODEL = "grok-4.7";
 const ENDPOINT = "https://api.x.ai/v1/responses";
@@ -43,7 +44,7 @@ interface ResponsesBody {
   model?: string;
   error?: unknown;
   output?: { type: string; content?: { type: string; text?: string; annotations?: { type: string; url?: string }[] }[] }[];
-  usage?: { cost_in_usd_ticks?: number; server_side_tool_usage_details?: { x_posts_fetched?: number } };
+  usage?: { input_tokens?: number; output_tokens?: number; cost_in_usd_ticks?: number; server_side_tool_usage_details?: { x_posts_fetched?: number } };
 }
 
 /** Final text and cited URLs of a Responses API result. */
@@ -68,12 +69,14 @@ export class GrokBrain implements Brain {
   readonly searchBudget = new AiBudget(() => grokConfig().searchLimits);
   readonly stats = { calls: 0, failures: 0, searches: 0, postsFetched: 0, costUsd: 0 };
   private readonly fetchImpl: Fetch;
+  readonly ledger: CostLedger;
 
-  constructor(fetchImpl: Fetch = (...a) => fetch(...a)) {
+  constructor(fetchImpl: Fetch = (...a) => fetch(...a), ledger: CostLedger = sharedLedger()) {
     this.fetchImpl = fetchImpl;
+    this.ledger = ledger;
   }
 
-  private async call(body: Record<string, unknown>, timeoutMs: number): Promise<ResponsesBody | null> {
+  private async call(body: Record<string, unknown>, timeoutMs: number, task: string, tier: AiTier): Promise<ResponsesBody | null> {
     const key = process.env.XAI_API_KEY?.trim();
     if (!key) return null;
     const res = await this.fetchImpl(ENDPOINT, {
@@ -85,7 +88,9 @@ export class GrokBrain implements Brain {
     if (!res.ok) return null;
     const out = (await res.json()) as ResponsesBody;
     // cost_in_usd_ticks is in units of 1e-10 USD.
-    if (typeof out.usage?.cost_in_usd_ticks === "number") this.stats.costUsd += out.usage.cost_in_usd_ticks / 1e10;
+    const usd = typeof out.usage?.cost_in_usd_ticks === "number" ? out.usage.cost_in_usd_ticks / 1e10 : null;
+    if (usd !== null) this.stats.costUsd += usd;
+    this.ledger.record({ provider: "grok", task, tier, model: out.model, usd, inputTokens: out.usage?.input_tokens, outputTokens: out.usage?.output_tokens });
     return out.status === "completed" ? out : null;
   }
 
@@ -112,6 +117,8 @@ export class GrokBrain implements Brain {
           text: { format: { type: "json_schema", name: request.task.replace(/[^a-z0-9_]/gi, "_").slice(0, 60), schema: strictSchema(request.schema), strict: true } },
         },
         30_000,
+        request.task,
+        tier,
       );
       const output = body ? this.parse(request.schema, readResponse(body).text) : null;
       if (!output) {
@@ -149,6 +156,8 @@ export class GrokBrain implements Brain {
           text: { format: { type: "json_schema", name: request.task.replace(/[^a-z0-9_]/gi, "_").slice(0, 60), schema: strictSchema(request.schema), strict: true } },
         },
         90_000,
+        `${request.task} (X search)`,
+        tier,
       );
       if (!body) return null;
       const { text, citations } = readResponse(body);

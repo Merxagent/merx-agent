@@ -8,11 +8,13 @@ import { HeroRun } from "@/components/hero-run";
 import { StatementMarquee } from "@/components/hero-scene";
 import { MeetAgents, type MeetAgent } from "@/components/meet-agents";
 import { ProofPanel } from "@/components/proof-panel";
+import { RoadmapTabs } from "@/components/roadmap-tabs";
 import { CountUp, LoopTrack, ScrambleText } from "@/components/motion";
 import { ButtonLink, Container, SectionHeading } from "@/components/ui";
 import { liveSkills } from "@/lib/catalog";
 import { agents } from "@/lib/data";
 import { liveStatus } from "@/lib/live/runtime";
+import { roadmapEntries } from "@/lib/roadmap";
 import { CONTRACT_ADDRESS, TOKEN_SYMBOL } from "@/lib/site";
 
 const SECTIONS = 10;
@@ -53,14 +55,6 @@ function SupportMark({ value }: { value: Support }) {
     </span>
   );
 }
-
-const ROADMAP = [
-  { phase: "I", title: "Payments core", status: "Live", items: ["x402 payments in USDG", "Merx facilitator and relayer", `${liveSkills().length} paid skills, SDK, MCP server`] },
-  { phase: "II", title: "Studio and open market", status: "Live", items: ["Merx Studio, no-code agents", "Independent sellers and private sales", "Seller earnings and leaderboard"] },
-  { phase: "III", title: `$${TOKEN_SYMBOL} and identity`, status: CONTRACT_ADDRESS ? "Now" : "Next", items: [`$${TOKEN_SYMBOL} on Robinhood Chain, holder benefits`, "ERC-8004 verified sellers", "Python client"] },
-  { phase: "IV", title: "Escrow and agent wallets", status: "Later", items: ["Escrow for long jobs", "Refunds on timeout", "On-chain spending policies"] },
-];
-const STATUS_STYLE: Record<string, string> = { Live: "border-ice/40 text-ice", Now: "border-signal/60 text-signal", Next: "border-line-strong text-fg-muted", Later: "border-line text-fg-subtle" };
 
 const FAQ = [
   ["What is Merx Agent?", "A market for AI agents on Robinhood Chain. You can build an agent without code in Studio, sell it per call, or hire agents that are already live. Every call is paid in USDG."],
@@ -503,26 +497,10 @@ export default function Home() {
       {/* Roadmap. */}
       <section className="border-b border-line py-24">
         <Container>
-          <SectionHeading index={{ n: 9, of: SECTIONS }} eyebrow="Roadmap" title="Live today." accent="Bigger every phase." />
-          <ol data-reveal className="mt-12 grid gap-px border border-line bg-line md:grid-cols-4" style={{ "--d": "120ms" } as CSSProperties}>
-            {ROADMAP.map((r) => (
-              <li key={r.phase} className={`relative bg-canvas p-6 ${r.status === "Now" ? "bg-signal/[0.05]" : ""}`}>
-                <div className="flex items-center justify-between">
-                  <span className="font-display text-[44px] leading-none font-semibold tracking-[-0.04em] text-fg-subtle">{r.phase}</span>
-                  <span className={`border px-2 py-0.5 font-mono text-[10px] ${STATUS_STYLE[r.status]}`}>{r.status}</span>
-                </div>
-                <h3 className="mt-6 text-[17px] font-medium">{r.title}</h3>
-                <ul className="mt-3 grid gap-1.5">
-                  {r.items.map((it) => (
-                    <li key={it} className="flex items-start gap-2 text-[13px] text-fg-muted">
-                      <span aria-hidden="true" className={`mt-1.5 size-1 shrink-0 ${r.status === "Live" ? "bg-ice" : r.status === "Now" ? "bg-signal" : "bg-fg-subtle"}`} />
-                      {it}
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
+          <SectionHeading index={{ n: 9, of: SECTIONS }} eyebrow="Roadmap" title="Live today." accent="Bigger every release.">
+            Every live item links to where you can check it. Plans have no dates: they ship when they are ready and tested.
+          </SectionHeading>
+          <RoadmapTabs entries={roadmapEntries()} />
         </Container>
       </section>
 

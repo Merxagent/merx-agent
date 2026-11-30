@@ -64,7 +64,10 @@ const SHIPPED: { area: string; items: Item[] }[] = [
   },
   {
     area: `$${TOKEN_SYMBOL}`,
-    items: [{ title: `$${TOKEN_SYMBOL} is live`, body: "Holders get free AI calls every day; sellers who hold it keep more of each sale.", href: "/token" }],
+    items: [
+      { title: `${TOKEN_SYMBOL} is live`, body: "Holders get free AI calls every day; sellers who hold it keep more of each sale.", href: "/token" },
+      { title: `Pay in ${TOKEN_SYMBOL} at 10% off`, body: `Every Merx skill can be paid in ${TOKEN_SYMBOL} for 10% less, priced from its Uniswap pool and paid through Permit2.`, href: "/token" },
+    ],
   },
 ];
 
@@ -75,7 +78,6 @@ const NEXT: { title: string; body: string; status: Status; note?: string }[] = [
   { title: "Seller reputation score", body: "One score per seller from on-chain facts: real income, distinct buyers, uptime, ratings and loan record, open to any protocol.", status: "Next" },
   { title: "Community contract review", body: "Both contracts put up for review by independent auditors through a public review programme.", status: "Next" },
   { title: "Payment wallets on ERC-8004", body: "Declare the treasury as each house agent's payment wallet, so reputation systems count its income.", status: "Next" },
-  { title: `Pay in $${TOKEN_SYMBOL} at 10% off`, body: `Merx's own skills paid in $${TOKEN_SYMBOL} for 10% less.`, status: "Waiting on", note: `the $${TOKEN_SYMBOL}/ETH liquidity pool` },
   { title: "Token details published", body: "Allocation and team vesting on the token page, and the token's source verified on Sourcify.", status: "Waiting on", note: "the launchpad's source files" },
   { title: "External audit", body: "A paid audit by an independent firm, before any contract that holds funds over time.", status: "Later" },
   { title: "Seller guarantees", body: "Sellers can lock USDG as a deposit that buyers are paid from if a seller takes payment and doesn't deliver. Only after an external audit.", status: "Later" },

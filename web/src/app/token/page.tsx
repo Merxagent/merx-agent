@@ -127,9 +127,20 @@ export default function TokenPage() {
           Pay for the skills Merx runs itself (its house agents) in ${TOKEN_SYMBOL} instead of USDG and pay {DISCOUNT}% less, whatever you hold. Sellers
           of other agents keep being paid in USDG.
         </p>
-        <p className="mt-2 text-[14px] text-amber">
-          Not live yet: this switches on once the ${TOKEN_SYMBOL}/ETH liquidity pool is open, so calls can be priced in ${TOKEN_SYMBOL}.
-        </p>
+        <ul className="mt-4 list-disc space-y-2 pl-5 text-[14px] leading-relaxed text-fg-muted marker:text-fg-subtle">
+          <li>
+            The {TOKEN_SYMBOL} amount comes from its main {TOKEN_SYMBOL}/ETH pool on Uniswap and the 30-minute average ETH price, and a quote holds
+            for 10 minutes. A brief jump in the {TOKEN_SYMBOL} price never makes a call cheaper in {TOKEN_SYMBOL}.
+          </li>
+          <li>
+            Payment goes through Permit2 and the standard x402 proxy, which can only send it to Merx. Approve Permit2 for {TOKEN_SYMBOL} once (a small
+            ETH fee); after that every call is a free signature.
+          </li>
+          <li>
+            In the SDK: <code className="font-mono text-[13px]">{"merx.call(skill, input, { payWith: { token: MERX_TOKEN, maxAmount } })"}</code>.
+            The quote lists both prices, so any x402 client can choose.
+          </li>
+        </ul>
       </section>
 
       <section className="mt-14 grid gap-10 md:grid-cols-2">

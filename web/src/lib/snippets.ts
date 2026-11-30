@@ -1,4 +1,4 @@
-// Code shown on the site. Everything here matches @merxagent/sdk 0.7.0 as published at /sdk.
+// Code shown on the site. Everything here matches @merxagent/sdk 0.8.0 as published at /sdk.
 
 import { SDK_INSTALL, SDK_TARBALL_URL, SITE_URL } from "./site";
 

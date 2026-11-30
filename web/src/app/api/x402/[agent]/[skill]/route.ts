@@ -7,6 +7,8 @@ import { LIVE_SKILLS } from "@/lib/live/skills";
 import { SITE_URL } from "@/lib/site";
 import { markPrivateCall, markResponsePrivate, privateContext, wantsPrivate } from "@/lib/buyer-privacy";
 import { corsJson } from "@/lib/http";
+import { merxToken } from "@/lib/holders";
+import { merxRequirement } from "@/lib/merx-pay";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -59,6 +61,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/x402/[agent
     resource: { url: `${SITE_URL}/api/x402/${key}`, description: live.description, mimeType: "application/json" },
     facilitator: runtime.facilitator,
     validate: (input) => live.validate(input),
+    // The same call in $MERX at a discount, through Permit2, whenever the token's price can be read.
+    alternatives: async (_input, payment) => {
+      const token = merxToken();
+      if (!token || process.env.MERX_PAY?.trim().toLowerCase() === "off") return [];
+      const option = await merxRequirement({ skill: key, usdg: live.price, payTo: runtime.status.payTo!, token, network: ROBINHOOD.caip2, client: runtime.client, payload: payment });
+      return option ? [option] : [];
+    },
     handler: (input) => live.run(input as never, isPrivate ? privateContext(runtime.context) : runtime.context),
   });
   const settlement = response.ok ? tryDecodeHeader<SettleResponse>(response.headers.get(HEADER_PAYMENT_RESPONSE)) : null;

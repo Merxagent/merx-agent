@@ -2,7 +2,9 @@
 
 import type { Address, Hex, PublicClient } from "viem";
 import { priorsCredit, type CreditRecord } from "./priors.ts";
-import { checkPositions, parseMarketId, parseOwner, planPosition, STOCK_SYMBOLS, type Reader as MarginReader } from "./margin.ts";
+import { beaconOf, checkPositions, parseMarketId, parseOwner, planPosition, STOCK_SYMBOLS, type Reader as MarginReader } from "./margin.ts";
+import { parseDexScreener, tokenDueDiligence, tokenMetadata } from "./swarm.ts";
+import { fetchJson } from "./net.ts";
 import { chainSnapshot, parseAddress, profileWallet, type ChainReads } from "./chain-reads.ts";
 import { MAX_SCAN_CHARS, scanText } from "./injection.ts";
 import { MAX_PII_CHARS, PII_TYPES, redactPii, type PiiType } from "./pii.ts";
@@ -27,6 +29,7 @@ import {
   hybridSentiment,
   hybridSocial,
   hybridSummary,
+  hybridSwarm,
   hybridToken,
   hybridTrust,
   hybridTx,
@@ -49,6 +52,8 @@ export interface LiveContext {
   ai?: AiContext | null;
   /** Reads an address's Priors credit record; tests pass a fake. Defaults to the live Priors check API. */
   credit?: (address: Address) => Promise<CreditRecord | null>;
+  /** A buyer's Shield Mode: skills skip optional third-party lookups (lookups that are the skill itself still run). */
+  private?: boolean;
 }
 
 export interface LiveSkill<I = unknown, O = unknown> {
@@ -496,6 +501,37 @@ const positionCheck: LiveSkill<{ address: `0x${string}` }> = {
   },
 };
 
+const tokenReport: LiveSkill<{ token: `0x${string}` }> = {
+  key: "swarm/token-report",
+  price: "0.02",
+  description: "Due diligence on any token on Robinhood Chain by a team of agents: contract powers, verified source, liquidity and pools, deployer record, prompt-injection in its metadata, news and posts.",
+  validate(input) {
+    const token = isObject(input) ? parseAddress(input.token) : null;
+    return token ? { ok: true, value: { token } } : { ok: false, error: "token must be a 0x address" };
+  },
+  async run({ token }, ctx) {
+    const report = await tokenDueDiligence(token, ctx.network, {
+      inspect: (t) => inspectToken(ctx.client, t, null, ctx.network),
+      market: async (t) => parseDexScreener(await fetchJson(`https://api.dexscreener.com/latest/dex/tokens/${t}`, { timeoutMs: 8_000 }), t),
+      sourcify: async (t) => {
+        const r = await fetchJson<{ match?: unknown }>(`https://sourcify.dev/server/v2/contract/4663/${t}`, { allow404: true, timeoutMs: 8_000 });
+        return r?.match === "exact_match" || r?.match === "match" ? r.match : null;
+      },
+      metadata: (t) => tokenMetadata(ctx.client as never, t),
+      beacon: (t) => beaconOf(ctx.client, t),
+      issuers: { [ctx.reads.usdg.toLowerCase()]: "USDG's issuer" },
+      profile: (a) => profileWallet(ctx.client, ctx.reads, a, ctx.network),
+      credit: (a) => (ctx.credit ?? priorsCredit)(a),
+      scan: scanText,
+      // News and posts are extras around the on-chain checks, so Shield Mode leaves them out.
+      // Searches match loosely, so Swarm reads more than it reports and keeps only what names the token.
+      news: ctx.private ? null : (q) => cryptoNews(q, 72, 25),
+      social: ctx.private ? null : (q) => socialSearch(q, "latest", 25),
+    });
+    return hybridSwarm(report, ctx.ai);
+  },
+};
+
 export const LIVE_SKILLS: Record<string, LiveSkill<never, unknown>> = Object.fromEntries(
   [
     injectionScan,
@@ -520,6 +556,7 @@ export const LIVE_SKILLS: Record<string, LiveSkill<never, unknown>> = Object.fro
     xPulseSkill,
     positionPlan,
     positionCheck,
+    tokenReport,
   ].map((s) => [s.key, s as unknown as LiveSkill<never, unknown>]),
 );
 

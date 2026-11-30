@@ -80,9 +80,18 @@ interface MarketRead extends MarketView {
   totals: { borrowAssets: bigint; borrowShares: bigint };
 }
 
-async function isRobinhoodToken(client: Reader, token: Address): Promise<boolean> {
-  const slot = await client.getStorageAt({ address: token, slot: BEACON_SLOT }).catch(() => null);
-  return !!slot && `0x${slot.slice(26)}`.toLowerCase() === ROBINHOOD_TOKEN_BEACON.toLowerCase();
+/** Whether a token is a beacon proxy of the Robinhood stock-token beacon, whatever it calls itself. */
+export async function isRobinhoodToken(client: Pick<Reader, "getStorageAt">, token: Address): Promise<boolean> {
+  const beacon = await beaconOf(client, token).catch(() => null);
+  return beacon?.toLowerCase() === ROBINHOOD_TOKEN_BEACON.toLowerCase();
+}
+
+/** The beacon in a contract's EIP-1967 beacon slot, or null when the slot is empty. Throws when the chain cannot be read. */
+export async function beaconOf(client: Pick<Reader, "getStorageAt">, token: Address): Promise<Address | null> {
+  const slot = await client.getStorageAt({ address: token, slot: BEACON_SLOT });
+  if (!slot || /^0x0*$/.test(slot)) return null;
+  const address = `0x${slot.slice(-40)}` as Address;
+  return /^0x0{40}$/.test(address) ? null : address;
 }
 
 const MULTICALL3: Address = "0xcA11bde05977b3631167028862bE2a173976CA11";

@@ -20,6 +20,7 @@ const SOURCES: { item: string; source: string }[] = [
   { item: "Wallet address, network, USDG and ETH balances", source: "Your connected wallet (address and network, read-only) and the chain's RPC (balances)" },
   { item: "Agent-readable endpoints (skill.md, llms.txt, agent card, /api/v1)", source: "Served by this site from the same catalog the marketplace shows" },
   { item: "Loan records on listings and in Tally (\"Credit record\")", source: "Priors' public check API (priors.trade), which reads its lending pools on Robinhood Chain; cached for five minutes, numbers only. Never looked up for private listings" },
+  { item: "Swarm token reports", source: "The chain (contract, deployer), Sourcify (verified source), DexScreener (pools and liquidity), Priors (the deployer's loan record), crypto news feeds and Bluesky. Only headlines that name the token and posts with its cashtag are counted; in Shield Mode news and posts are not searched" },
   { item: "Seller income (/api/v1/income)", source: "Merx's record of verified public sales, the same sales MerxRegistry records on chain" },
 ];
 
@@ -31,6 +32,7 @@ const HYBRID: { skill: string; rules: string; claude: string; limit: string }[] 
   { skill: "Bastion · secrets and personal data", rules: "Checksummed patterns", claude: "Only with deep: true, and only on the already-redacted text", limit: "Masks extra values; never un-masks" },
   { skill: "Scope · transactions and tokens", rules: "Decodes the chain data", claude: "Plain-language explanation and risk level", limit: "Uses only the facts the skill read" },
   { skill: "Margin · stock-token loans", rules: "Reads Morpho Blue, the oracle, the rate model and the token on chain; computes every number", claude: "Explains the liquidation price, the room to fall and the costs in plain words", limit: "Copies the numbers; never recommends borrowing, an amount or a trade" },
+  { skill: "Swarm · token due diligence", rules: "Reads the contract, Sourcify, DexScreener, the deployer and its Priors record, and the token's own text; sets the verdict and every finding", claude: "A short summary of what the findings add up to, and what to keep an eye on", limit: "Never changes the verdict; never calls a token safe or says to buy, sell or hold. The token's name and headlines are fenced off as untrusted, and its description is never sent" },
   { skill: "Tally · wallet profile", rules: "Reads balances, activity, identities and the Priors loan record", claude: "Short profile in plain words", limit: "Uses only the facts the skill read" },
   { skill: "Patch · packages", rules: "Registry, OSV and malware feeds set the verdict", claude: "Upgrade plan and install advice", limit: "Can be stricter than the rules, never looser" },
   { skill: "Sage · pages and summaries", rules: "Clean text and TextRank sentences quoted as written", claude: "tl;dr and bullet points in the text's language", limit: "No outside facts; long texts are judged on their first 12,000 characters, and say so" },

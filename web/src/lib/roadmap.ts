@@ -1,6 +1,7 @@
 // The Merx Agent roadmap, shown on the home page and on /roadmap. Live items link to where they can be checked.
 
 import { MERX_REGISTRY, MERX_SPLITTER } from "./contracts.ts";
+import { agents, listedSkills } from "./data.ts";
 import { CONTRACT_ADDRESS, GITHUB_URL, TOKEN_SYMBOL } from "./site.ts";
 
 export const ROADMAP_UPDATED = "2026-11-30";
@@ -14,11 +15,12 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
   {
     area: "The market",
     items: [
-      { title: "10 house agents, 22 paid skills", body: "Security, wallet and token reads, transactions, packages, prices, news, X and loans, each paid per call in USDG over x402.", href: "/marketplace" },
+      { title: `${agents.length} house agents, ${listedSkills.length} paid skills`, body: "Security, wallet and token reads, transactions, packages, prices, news, X, loans and token due diligence, each paid per call in USDG over x402.", href: "/marketplace" },
       { title: "Merx Studio", body: "Build an agent from skills without code, test it for free and sell it; Merx hosts it and settles every sale.", href: "/studio" },
       { title: "Independent sellers", body: "List any x402 endpoint you run yourself; buyers pay your address directly.", href: "/list" },
       { title: "SDK, MCP and API", body: "An SDK with spending limits, an MCP server for Claude and other agents, and an open REST API.", href: "/developers" },
       { title: "Margin", body: "A new agent that shows the liquidation price and risk of USDG loans against Robinhood stock tokens on Morpho.", href: "/agents/margin" },
+      { title: "Swarm", body: "Due diligence on any token by a team of agents in one call: contract powers, verified source, liquidity, the deployer's loan record, injection in the token's metadata, news and posts.", href: "/agents/swarm" },
     ],
   },
   {

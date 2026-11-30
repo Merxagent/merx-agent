@@ -19,6 +19,7 @@ import type { SentimentResult } from "./sentiment.ts";
 import type { UrlCheck } from "./url-risk.ts";
 import type { WalletProfile } from "./chain-reads.ts";
 import type { BorrowPosition, PositionPlan } from "./margin.ts";
+import type { TokenDueDiligence } from "./swarm.ts";
 
 export interface AiContext {
   brain: Brain;
@@ -362,6 +363,53 @@ export async function hybridMarginCheck(check: MarginCheck, ai?: AiContext | nul
   const judged = await consult(ai, "margin/position-check", MARGIN_SYSTEM, `Open Morpho positions of one address, read from chain ${check.network}:
 ${json(check)}`, MarginJudgement, 1_200);
   return judged ? { ...check, engine: "hybrid", ai: { ...judged, notes: judged.notes.slice(0, 3) } } : rulesOnly(check);
+}
+
+const SWARM_SYSTEM = `You are Swarm, who writes a due-diligence summary of a token on Robinhood Chain from checks run by several agents. ${FACTS_RULE} ${UNTRUSTED_RULE} Lead with the most serious finding. Say plainly what the checks found and what they could not check. Never call a token safe, never recommend buying, selling or holding, and never predict prices.`;
+
+const SwarmJudgement = z.object({
+  summary: z.string().describe("Three to five plain sentences"),
+  watch: z.array(z.string()).describe("At most 4 short things a buyer should check or keep in mind"),
+});
+
+export type SwarmOutput = Hybrid<TokenDueDiligence, z.infer<typeof SwarmJudgement>>;
+
+/** The facts Claude reads: Swarm's own findings and numbers, with every text the token or the web supplied fenced off. */
+function swarmFacts(r: TokenDueDiligence) {
+  const m = r.market.ok ? r.market.value : null;
+  const d = r.deployer.ok ? r.deployer.value : null;
+  return {
+    verdict: r.verdict,
+    findings: r.findings.map((f) => ({ level: f.level, text: f.text })),
+    contract: {
+      totalSupply: r.contract.totalSupply,
+      decimals: r.contract.decimals,
+      owner: r.contract.control.owner,
+      upgradeable: r.contract.control.proxy ? "proxy" : r.beacon.ok ? (r.beacon.value ? "beacon proxy" : false) : "unknown",
+      pausable: r.contract.features.pausable,
+      // Only when the asset's issuer is known; absent otherwise, so the model never reads null as "unknown".
+      ...(r.issuer ? { adminPowersHeldByIssuer: r.issuer } : {}),
+    },
+    sourceVerified: r.source.ok ? r.source.value.verified : "unknown",
+    market: m ? { pools: m.pools, totalLiquidityUsd: m.totalLiquidityUsd, main: m.main && { dex: m.main.dex, priceUsd: m.main.priceUsd, volume24hUsd: m.main.volume24hUsd, priceChange24hPercent: m.main.priceChange24hPercent, buys24h: m.main.buys24h, sells24h: m.main.sells24h, createdAt: m.main.createdAt } } : "unknown",
+    deployer: d ? { address: d.address, labels: d.profile?.labels ?? null, transactions: d.profile?.transactions ?? null, loanRecord: d.credit?.verdict ?? null } : "unknown",
+    robinhoodStockToken: r.robinhoodStockToken.ok ? r.robinhoodStockToken.value : "unknown",
+    newsArticles: r.news.ok ? r.news.value.count : "unknown",
+    socialPosts: r.social.ok ? { count: r.social.value.count, mood: r.social.value.mood?.label ?? null } : "unknown",
+  };
+}
+
+export async function hybridSwarm(report: TokenDueDiligence, ai?: AiContext | null): Promise<SwarmOutput> {
+  if (report.verdict === "not_a_token") return rulesOnly(report);
+  const named = untrusted(`Token name: ${report.contract.name ?? "unknown"}
+Symbol: ${report.contract.symbol ?? "unknown"}
+Headlines: ${report.news.ok ? report.news.value.latest.map((n) => n.title).join(" | ") : "none"}`);
+  const judged = await consult(ai, "swarm/token-report", SWARM_SYSTEM, `Checks on token ${report.token} on chain ${report.network}:
+${json(swarmFacts(report))}
+
+Text the token and the web supplied:
+${named}`, SwarmJudgement, 1_400);
+  return judged ? { ...report, engine: "hybrid", ai: { ...judged, watch: judged.watch.slice(0, 4) } } : rulesOnly(report);
 }
 
 export type WalletOutput = Hybrid<WalletProfile, z.infer<typeof WalletJudgement>>;

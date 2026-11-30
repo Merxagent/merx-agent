@@ -83,7 +83,7 @@ export default function BuyDocs() {
         <Bullets
           items={[
             "No AI model sees your input: the skill answers with its rules only, and its answer says engine: rules.",
-            "No optional third-party lookup is made, such as the Priors loan record in Tally. Lookups that are the skill itself still happen: a page reader fetches the page, a package audit asks the package registry.",
+            "No optional third-party lookup is made, such as the Priors loan record in Tally and Swarm, or the news and posts in Swarm. Lookups that are the skill itself still happen: a page reader fetches the page, a package audit asks the package registry.",
             "The call is left off every public record Merx keeps: the sales board, the activity feed and MerxRegistry. Merx remembers only a keyed hash of the payment, so nobody can report it as a public sale later.",
             "The price is the same. Skills that only an AI model can answer, such as X Pulse, refuse Shield Mode before you pay anything.",
             <>

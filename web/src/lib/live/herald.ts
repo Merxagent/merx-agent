@@ -173,7 +173,12 @@ export async function socialSearch(query: string, sort: "top" | "latest", limit 
         sentiment: analyzeSentiment(text).label,
       };
     });
-  if (!posts.length) return { query, posts, mood: null, source: "Bluesky" };
+  return { query, posts, mood: moodOf(posts), source: "Bluesky" };
+}
+
+/** The overall mood of some posts, or null when there are none. */
+export function moodOf(posts: SocialPost[]): SocialResult["mood"] {
+  if (!posts.length) return null;
   // Mood weighs each post by its reach (1 + likes + reposts), so one viral post counts more than a quiet one.
   let weighted = 0;
   let weights = 0;
@@ -185,5 +190,5 @@ export async function socialSearch(query: string, sort: "top" | "latest", limit 
     counts[p.sentiment]++;
   }
   const score = Math.round((weighted / weights) * 100) / 100;
-  return { query, posts, mood: { label: score > 0.15 ? "bullish" : score < -0.15 ? "bearish" : "neutral", score, counts }, source: "Bluesky" };
+  return { label: score > 0.15 ? "bullish" : score < -0.15 ? "bearish" : "neutral", score, counts };
 }

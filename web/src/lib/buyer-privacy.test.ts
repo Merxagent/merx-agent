@@ -21,6 +21,7 @@ describe("buyer private mode", () => {
     const ctx = { ai: { brain: {} as never, tier: "paid" }, credit: async () => ((priorsAsked = true), null) } as unknown as LiveContext;
     const p = privateContext(ctx);
     assert.equal(p.ai, null);
+    assert.equal(p.private, true);
     assert.equal(await p.credit!("0x0000000000000000000000000000000000000001"), null);
     assert.equal(priorsAsked, false);
   });

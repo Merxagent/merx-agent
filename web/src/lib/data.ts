@@ -34,6 +34,156 @@ export interface Agent {
   skills: Skill[];
 }
 
+// From a real paid Swarm call on Robinhood Chain mainnet on 2026-11-30 (settled in USDG, tx 0x22456c29c730de4141dffaf1514eaf14eca6199a79f6f01c5737d281fa2e05a2).
+const SWARM_EXAMPLE = {
+  "input": {
+    "token": "0x944Df824E87964fb3e46e245c626147D15404Ac7"
+  },
+  "output": {
+    "token": "0x944Df824E87964fb3e46e245c626147D15404Ac7",
+    "network": "eip155:4663",
+    "contract": {
+      "address": "0x944Df824E87964fb3e46e245c626147D15404Ac7",
+      "network": "eip155:4663",
+      "isContract": true,
+      "standard": "ERC-20",
+      "name": "Merx",
+      "symbol": "MERX",
+      "decimals": 18,
+      "totalSupply": "1000000000",
+      "holder": null,
+      "features": {
+        "permit": false,
+        "transferWithAuthorization": false,
+        "pausable": false,
+        "paused": null
+      },
+      "control": {
+        "owner": null,
+        "proxy": null
+      },
+      "risks": []
+    },
+    "source": {
+      "ok": true,
+      "value": {
+        "verified": "exact_match",
+        "link": "https://repo.sourcify.dev/4663/0x944Df824E87964fb3e46e245c626147D15404Ac7"
+      }
+    },
+    "market": {
+      "ok": true,
+      "value": {
+        "pools": 5,
+        "totalLiquidityUsd": 15247.95,
+        "main": {
+          "dex": "uniswap",
+          "pair": "0x28d43dc02193ee20fdc805b2349057881b54ea11c34df6eafb26402ee4d0077c",
+          "url": "https://dexscreener.com/robinhood/0x28d43dc02193ee20fdc805b2349057881b54ea11c34df6eafb26402ee4d0077c",
+          "priceUsd": 0.00004011,
+          "liquidityUsd": 15037.13,
+          "volume24hUsd": 74655.7,
+          "priceChange24hPercent": 14.65,
+          "buys24h": 1004,
+          "sells24h": 686,
+          "createdAt": "2026-11-29T21:11:47.000Z"
+        }
+      }
+    },
+    "deployer": {
+      "ok": true,
+      "value": {
+        "address": "0x716BD20931Cd668931D631220d035B087fdF618d",
+        "profile": {
+          "address": "0x716BD20931Cd668931D631220d035B087fdF618d",
+          "network": "eip155:4663",
+          "type": "wallet",
+          "eth": "0.287487463867790739",
+          "usdg": "0",
+          "transactions": 14,
+          "agentIdentities": 0,
+          "labels": []
+        },
+        "credit": {
+          "source": "Priors (priors.trade)",
+          "verdict": "no record",
+          "agents": [],
+          "block": 126595005,
+          "checkUrl": "https://priors.trade/api/check?address=0x716bd20931cd668931d631220d035b087fdf618d"
+        }
+      }
+    },
+    "metadataScan": {
+      "ok": true,
+      "value": {
+        "verdict": "clean",
+        "score": 0,
+        "rules": [],
+        "checkedChars": 140
+      }
+    },
+    "beacon": {
+      "ok": true,
+      "value": null
+    },
+    "robinhoodStockToken": {
+      "ok": true,
+      "value": false
+    },
+    "issuer": null,
+    "news": {
+      "ok": true,
+      "value": {
+        "count": 0,
+        "latest": []
+      }
+    },
+    "social": {
+      "ok": true,
+      "value": {
+        "count": 0,
+        "mood": null,
+        "latest": []
+      }
+    },
+    "verdict": "caution",
+    "findings": [
+      {
+        "level": "amber",
+        "code": "new_pool",
+        "text": "The main pool is 18 hours old."
+      },
+      {
+        "level": "green",
+        "code": "no_owner",
+        "text": "No owner, no upgradeable proxy and no pause switch found."
+      },
+      {
+        "level": "green",
+        "code": "source_verified",
+        "text": "Source code verified on Sourcify (exact match)."
+      },
+      {
+        "level": "green",
+        "code": "liquidity",
+        "text": "$15,248 of liquidity across 5 pool(s)."
+      }
+    ],
+    "checkedAt": "2026-11-30T14:43:27.498Z",
+    "engine": "hybrid",
+    "ai": {
+      "summary": "The most serious finding is that the main pool for Merx (MERX) at 0x944D…4Ac7 is only about 18 hours old, created 2026-11-29, so it has very little trading history; the overall verdict is caution. The contract checks found no owner, no upgradeable proxy and no pause switch, and the source code is an exact match on Sourcify. Liquidity totals about $15,248 across 5 pools, while the main Uniswap pool shows about $74,656 of 24-hour volume, which is roughly five times the liquidity, with 1,004 buys and 686 sells. The deployer 0x716B…618d has 14 transactions, no labels and no loan record. No news articles or social posts were found, and holder distribution, token concentration and liquidity lock status were not checked, so they are unknown.",
+      "watch": [
+        "Pool is only about 18 hours old, so there is very little track record",
+        "Liquidity of about $15K is thin compared with about $75K of daily volume",
+        "Holder concentration and whether liquidity is locked are unknown",
+        "No news or social presence was found to confirm the project"
+      ],
+      "model": "claude-opus-5-5"
+    }
+  }
+};
+
 // From a real X Pulse run on 2026-11-29.
 const X_PULSE_EXAMPLE = {
   input: { query: "ethereum", days: 2, limit: 3 },
@@ -1752,6 +1902,45 @@ export const agents: Agent[] = [
             "ai": null
           },
         },
+      },
+    ],
+  },
+  {
+    id: "swarm",
+    name: "Swarm",
+    category: "On-chain",
+    tagline: "Due diligence on any token on Robinhood Chain, by a team of agents in one call.",
+    description:
+      "Swarm runs several agents' checks on one token side by side and lists what they found: who can change or pause the contract, whether its source is verified, how deep its pools are and how old, who deployed it and whether their agents repaid loans on Priors, whether its own name or description carries instructions aimed at AI agents, and what crypto news and posts say about it. Each finding is a fact it read, never a prediction. It never calls a token safe and never says whether to buy, sell or hold. When a source is down, the report says which part is missing instead of guessing.",
+    skills: [
+      {
+        id: "token-report",
+        name: "Token Report",
+        summary: "One call: contract powers, verified source, liquidity and pools, deployer record, injection in the token's metadata, news and posts, with a verdict and plain findings.",
+        category: "On-chain",
+        price: { amount: 0.02, token: "USDG" },
+        unit: "call",
+        input: {
+          token: "string (the token's 0x address on Robinhood Chain)",
+        },
+        output: {
+          verdict: "red_flags | caution | no_red_flags | not_a_token",
+          findings: "{ level: red | amber | green | info, code, text }[] (most serious first)",
+          contract: "{ name, symbol, decimals, totalSupply, standard, features: { permit, transferWithAuthorization, pausable, paused }, control: { owner, proxy }, risks }",
+          source: "{ ok, value: { verified: exact_match | match | null, link } } (Sourcify)",
+          market: "{ ok, value: { pools, totalLiquidityUsd, main: { dex, pair, url, priceUsd, liquidityUsd, volume24hUsd, priceChange24hPercent, buys24h, sells24h, createdAt } | null } } (DexScreener)",
+          deployer: "{ ok, value: { address, profile, credit } } (the token's deployer() when it has one, otherwise its owner; credit is their agents' loan record on Priors)",
+          metadataScan: "{ ok, value: { verdict: clean | suspicious | malicious, score, rules, checkedChars } } (only instructions aimed at agents count)",
+          beacon: "{ ok, value: address | null } (the EIP-1967 beacon of a beacon proxy)",
+          robinhoodStockToken: "{ ok, value: boolean }",
+          issuer: "string | null (Robinhood for its stock tokens, USDG's issuer for USDG: their admin powers are reported as amber, not red)",
+          news: "{ ok, value: { count, latest: { title, url, source, published }[] } }",
+          social: "{ ok, value: { count, mood, latest: { text, url, author }[] } } (posts with the token's cashtag)",
+          checkedAt: "ISO date",
+          engine: "hybrid | rules (hybrid when an AI model added its summary)",
+          ai: "{ summary, watch: string[], model } | null",
+        },
+        example: SWARM_EXAMPLE,
       },
     ],
   },

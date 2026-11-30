@@ -16,8 +16,8 @@ const DAY_MS = 86_400_000;
 /** Whether the buyer asked for private mode. Only the exact value "1" counts, so a typo never switches it on by accident. */
 export const wantsPrivate = (request: Request) => request.headers.get(PRIVATE_HEADER)?.trim() === "1";
 
-/** The skill context for a private call: no AI model, no Priors lookup. */
-export const privateContext = (ctx: LiveContext): LiveContext => ({ ...ctx, ai: null, credit: async () => null });
+/** The skill context for a private call: no AI model, no Priors lookup, and no other optional lookups. */
+export const privateContext = (ctx: LiveContext): LiveContext => ({ ...ctx, ai: null, credit: async () => null, private: true });
 
 /** Copies a response with a header saying private mode was applied. */
 export function markResponsePrivate(response: Response): Response {

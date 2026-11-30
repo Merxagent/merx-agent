@@ -117,13 +117,15 @@ describe("fuzz: DexScreener answers", () => {
 });
 
 describe("fuzz: paying in $MERX", () => {
-  it("never charges less than the discounted price, and at most one micro-MERX more", () => {
+  // merxAmount rounds to 1e-9 MERX before rounding up to whole micro-MERX, to drop floating-point noise, so it can
+  // charge up to 1e-9 MERX less than the exact figure (found by this test: 0.000006 USDG at $1.0799).
+  it("never charges less than the discounted price (beyond its 1e-9 MERX rounding), and at most one micro-MERX more", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 1_000_000 }), fc.double({ min: 1e-8, max: 10, noNaN: true }), (micro, merxUsd) => {
         const usdg = (micro / 1e6).toFixed(6);
         const amount = Number(merxAmount(usdg, merxUsd)) / 1e18;
         const owed = (Number(usdg) * (1 - MERX_TERMS.discountPercent / 100)) / merxUsd;
-        assert.ok(amount >= owed * (1 - 1e-9), `${usdg} USDG at ${merxUsd}: ${amount} < ${owed}`);
+        assert.ok(amount >= owed * (1 - 1e-9) - 1e-9, `${usdg} USDG at ${merxUsd}: ${amount} < ${owed}`);
         assert.ok(amount <= owed + 1e-6 + owed * 1e-9, `${usdg} USDG at ${merxUsd}: ${amount} > ${owed} + 1e-6`);
       }),
       runs,

@@ -1,10 +1,11 @@
 // The Merx Agent roadmap, shown on the home page and on /roadmap. Live items link to where they can be checked.
 
 import { MERX_REGISTRY, MERX_SPLITTER } from "./contracts.ts";
-import { GITHUB_URL, TOKEN_SYMBOL } from "./site.ts";
+import { CONTRACT_ADDRESS, GITHUB_URL, TOKEN_SYMBOL } from "./site.ts";
 
 export const ROADMAP_UPDATED = "2026-11-30";
 const SOURCIFY = (address: string) => `https://repo.sourcify.dev/4663/${address}`;
+const MERX_TOKEN_ADDRESS = CONTRACT_ADDRESS ?? "0x944df824e87964fb3e46e245c626147d15404ac7";
 
 export type RoadmapItem = { title: string; body: string; href: string };
 
@@ -59,8 +60,13 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
   {
     area: `$${TOKEN_SYMBOL}`,
     items: [
-      { title: `${TOKEN_SYMBOL} is live`, body: "Holders get free AI calls every day; sellers who hold it keep more of each sale.", href: "/token" },
+      { title: `$${TOKEN_SYMBOL} is live`, body: "Holders get free AI calls every day; sellers who hold it keep more of each sale.", href: "/token" },
       { title: `Pay in $${TOKEN_SYMBOL} at 10% off`, body: `Every Merx skill can be paid in $${TOKEN_SYMBOL} for 10% less, priced from its Uniswap pool and paid through Permit2.`, href: "/token" },
+      {
+        title: `$${TOKEN_SYMBOL} source verified`,
+        body: "Exact match on Sourcify: a fixed supply minted once at launch, no owner, no mint function and no way to freeze transfers.",
+        href: SOURCIFY(MERX_TOKEN_ADDRESS),
+      },
     ],
   },
 ];
@@ -93,7 +99,7 @@ export const NEXT: { title: string; body: string; status: PlanStatus; note?: str
     body: "Describe what you want (“watch new tokens and warn me about risky ones”) and Studio assembles the agent from existing skills for you to test and sell.",
     status: "Next",
   },
-  { title: "Token details published", body: "Allocation and team vesting on the token page, and the token's source verified on Sourcify.", status: "Waiting on", note: "the launchpad's source files" },
+  { title: "Token allocation published", body: "Allocation and team vesting on the token page.", status: "Waiting on", note: "the team's final figures" },
   { title: "External audit", body: "A paid audit by an independent firm, before any contract that holds funds over time.", status: "Later" },
   {
     title: "Confidential agents",

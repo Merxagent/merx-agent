@@ -60,7 +60,15 @@ const ADDRESSES: { name: string; address: string; role: string; control: string;
     note: "Standard contract, not ours",
   },
   ...(CONTRACT_ADDRESS
-    ? [{ name: "$MERX", address: CONTRACT_ADDRESS, role: "The market's token; holders get free AI calls and sellers a lower skills cost.", control: "Launched through Pons", note: "Source not yet verified" }]
+    ? [
+        {
+          name: "$MERX",
+          address: CONTRACT_ADDRESS,
+          role: "The market's token. Fixed supply minted once at launch through Pons; holders can pay for Merx skills with it at a discount.",
+          control: "Nobody: no owner, no mint, no freeze",
+          source: SOURCIFY(CONTRACT_ADDRESS),
+        },
+      ]
     : []),
 ];
 

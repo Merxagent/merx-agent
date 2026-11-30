@@ -156,9 +156,19 @@ export default function TokenPage() {
           <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Tokenomics</h2>
           <p className="mt-4 text-[15px] leading-relaxed text-fg-muted">
             {CONTRACT_ADDRESS
-              ? `Total supply is ${TOTAL_SUPPLY} $${TOKEN_SYMBOL}, as read from the contract. Allocation and team vesting will be published here; figures circulating elsewhere are not from us.`
+              ? `Total supply is ${TOTAL_SUPPLY} $${TOKEN_SYMBOL}, fixed: it was minted once at launch, and the contract has no owner, no mint function and no way to freeze transfers. Allocation and team vesting will be published here; figures circulating elsewhere are not from us.`
               : "Total supply, allocation, team vesting and the contract will be published here in full before launch. Nothing about them has been announced yet, so figures circulating elsewhere are not from us."}
           </p>
+          {CONTRACT_ADDRESS && (
+            <a
+              href={`https://repo.sourcify.dev/4663/${CONTRACT_ADDRESS}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-3 inline-block text-[14px] text-fg underline underline-offset-2 hover:text-signal"
+            >
+              Verified source on Sourcify (exact match) ↗
+            </a>
+          )}
         </div>
       </section>
 

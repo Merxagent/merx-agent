@@ -127,18 +127,33 @@ export function parseFixed(value: string): unknown {
   return value;
 }
 
+/** A value as rule text: strings as they are, anything else as JSON. Never throws, whatever a skill returned. */
+export function ruleText(v: unknown): string {
+  if (typeof v === "string") return v;
+  try {
+    return JSON.stringify(v ?? null) ?? "null";
+  } catch {
+    return "";
+  }
+}
+
+/** A value as a rule number: numbers, and strings that hold one. Anything else (objects, booleans, "") is NaN. */
+export function ruleNumber(v: unknown): number {
+  return typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : Number.NaN;
+}
+
 export function checkRule(actual: unknown, op: RuleOp, expected: string): boolean {
-  const a = typeof actual === "string" ? actual : JSON.stringify(actual ?? null);
-  const num = (v: unknown) => (typeof v === "number" ? v : Number(v));
+  const a = ruleText(actual);
+  const n = ruleNumber(actual);
   switch (op) {
     case "eq":
       return a.toLowerCase() === expected.trim().toLowerCase();
     case "neq":
       return a.toLowerCase() !== expected.trim().toLowerCase();
     case "gt":
-      return Number.isFinite(num(actual)) && num(actual) > Number(expected);
+      return Number.isFinite(n) && n > Number(expected);
     case "lt":
-      return Number.isFinite(num(actual)) && num(actual) < Number(expected);
+      return Number.isFinite(n) && n < Number(expected);
     case "contains":
       return a.toLowerCase().includes(expected.trim().toLowerCase());
     case "not_contains":
@@ -234,13 +249,15 @@ export function exportCode(agent: StudioDraft, skills: Record<string, SkillSpec>
         .join(", ");
       lines.push(`      const s${i} = await merx.call<any>(${JSON.stringify(s.skill)}, { ${args} }); // ${skills[s.skill]?.price ?? "?"} USDG`);
     } else {
+      // The same checks as checkRule, so the exported agent behaves exactly as it did in Studio's test runs.
       const actual = `s${s.step}.output${jsPath(s.path)}`;
+      const expected = JSON.stringify(s.value.trim().toLowerCase());
       const cond =
         s.op === "gt" || s.op === "lt"
-          ? `Number(${actual}) ${s.op === "gt" ? ">" : "<"} ${Number(s.value)}`
+          ? `Number.isFinite($ruleNumber(${actual})) && $ruleNumber(${actual}) ${s.op === "gt" ? ">" : "<"} ${Number(s.value)}`
           : s.op === "contains" || s.op === "not_contains"
-            ? `${s.op === "not_contains" ? "!" : ""}String(${actual}).toLowerCase().includes(${JSON.stringify(s.value.toLowerCase())})`
-            : `String(${actual}).toLowerCase() ${s.op === "eq" ? "===" : "!=="} ${JSON.stringify(s.value.toLowerCase())}`;
+            ? `${s.op === "not_contains" ? "!" : ""}$ruleText(${actual}).toLowerCase().includes(${expected})`
+            : `$ruleText(${actual}).toLowerCase() ${s.op === "eq" ? "===" : "!=="} ${expected}`;
       lines.push(`      if (!(${cond})) return { stopped: true, at: ${i + 1}, reason: ${JSON.stringify(`Rule not met: ${s.path} ${RULE_OPS[s.op]} ${s.value}`)} };`);
     }
   });
@@ -261,7 +278,22 @@ const facilitator = new MerxFacilitator({
   relayer: createWalletClient({ account: privateKeyToAccount(process.env.RELAYER_KEY as \`0x\${string}\`), chain: MAINNET.chain, transport }),
 });
 const merx = new Merx({ signer: agentKey, baseUrl: ${JSON.stringify(siteUrl)}, policy: { maxPerCall: "${maxStep || 0.01}", maxPerDay: "5" } });
-
+${
+  agent.steps.some((s) => s.kind === "rule")
+    ? `
+// The rule checks Merx Studio ran when you tested this agent.
+const $ruleText = (v: unknown): string => {
+  if (typeof v === "string") return v;
+  try {
+    return JSON.stringify(v ?? null) ?? "null";
+  } catch {
+    return "";
+  }
+};
+const $ruleNumber = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN);
+`
+    : ""
+}
 export async function POST(request: Request) {
   return handlePaidRequest(request, {
     price: "${agent.price}", // USDG per call

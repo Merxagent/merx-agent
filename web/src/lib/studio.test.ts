@@ -93,7 +93,8 @@ describe("Merx Studio", () => {
     assert.ok(v.ok);
     const code = exportCode(v.value, SKILLS, "https://merxagent.com");
     assert.match(code, /merx\.call<any>\("warden\/injection-scan", \{ text: text \}\)/);
-    assert.match(code, /if \(!\(String\(s0\.output\?\.\["verdict"\]\)\.toLowerCase\(\) === "clean"\)\)/);
+    assert.match(code, /if \(!\(\$ruleText\(s0\.output\?\.\["verdict"\]\)\.toLowerCase\(\) === "clean"\)\)/);
+    assert.match(code, /const \$ruleNumber = /);
     assert.match(code, /price: "0\.02"/);
     assert.match(code, /return s4\.output;/);
     assert.equal(Number(stepCost(v.value, SKILLS).toFixed(3)), 0.01);

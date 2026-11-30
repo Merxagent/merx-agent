@@ -32,6 +32,20 @@ Splits each payment for an agent Merx hosts, in one transaction: the buyer signs
 
 Both contracts were analyzed with Slither, Semgrep and Mythril, with every finding reviewed by hand: no exploitable issue, one low-severity finding acknowledged. See [SECURITY-REVIEW.md](SECURITY-REVIEW.md) and the raw output in [reports/](reports).
 
+## Fuzz and invariant tests
+
+[test/](test) runs both contracts with [Foundry](https://getfoundry.sh) against a USDG stand-in that checks real EIP-3009 signatures (domain "Global Dollar", version "1"):
+
+- **Fuzz tests**, 5,000 random cases each: a settlement pays the seller exactly `value - fee` and the treasury `fee`, and leaves nothing in the splitter; a fee above the value, a zero seller, a non-operator, a replayed, forged or altered authorization, one signed to another recipient, and a token that delivers less than authorized are all refused; every admin function is the owner's alone; the registry records exactly what a recorder sends, in order.
+- **Invariant tests**, 25,000 random calls each (settlements, outsiders trying to settle, treasury changes): the splitter never holds USDG, every unit a payer paid reaches a seller or the treasury, and no one but an operator settles.
+
+They run on every push in CI, and weekly with 20,000 cases per fuzz test and 500,000 calls per invariant. Each rule was checked by breaking the contract on purpose (skimming a unit, sending the fee to the seller, dropping the operator, fee, amount or owner check): the tests caught every change.
+
+```bash
+forge test                       # the default run
+FOUNDRY_PROFILE=deep forge test  # the weekly run
+```
+
 ## Build, deploy and verify
 
 ```bash

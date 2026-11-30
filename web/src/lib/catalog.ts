@@ -162,7 +162,9 @@ ${NOTICE}
 - [skill.md](${SITE_URL}/skill.md): how to discover, pay for and call skills
 - [Payment status](${SITE_URL}/api/v1/live)
 - [Skill catalog JSON](${SITE_URL}/api/v1/skills)
+- [OpenAPI description](${SITE_URL}/openapi.json): every public endpoint, paid and free
 - [A2A agent card](${SITE_URL}/.well-known/agent-card.json)
+- [Releases](https://github.com/Merxagent/merx-agent/releases)
 - Remote MCP server (no install): ${SITE_URL}/mcp
 - Merx Agent SDK: \`${SDK_INSTALL}\`
 

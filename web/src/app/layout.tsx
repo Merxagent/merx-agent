@@ -56,6 +56,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
+        {/* RFC 8631: where machines find the API description, and the release feed. */}
+        <link rel="service-desc" href="/openapi.json" type="application/openapi+json" />
+        <link rel="service-doc" href="/developers" type="text/html" />
+        <link rel="alternate" href="https://github.com/Merxagent/merx-agent/releases.atom" type="application/atom+xml" title="Merx Agent releases" />
       </head>
       <body className="flex min-h-full flex-col">
         <div className="border-b border-line bg-canvas">

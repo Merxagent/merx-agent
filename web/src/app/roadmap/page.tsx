@@ -66,7 +66,7 @@ const SHIPPED: { area: string; items: Item[] }[] = [
     area: `$${TOKEN_SYMBOL}`,
     items: [
       { title: `${TOKEN_SYMBOL} is live`, body: "Holders get free AI calls every day; sellers who hold it keep more of each sale.", href: "/token" },
-      { title: `Pay in ${TOKEN_SYMBOL} at 10% off`, body: `Every Merx skill can be paid in ${TOKEN_SYMBOL} for 10% less, priced from its Uniswap pool and paid through Permit2.`, href: "/token" },
+      { title: `Pay in $${TOKEN_SYMBOL} at 10% off`, body: `Every Merx skill can be paid in $${TOKEN_SYMBOL} for 10% less, priced from its Uniswap pool and paid through Permit2.`, href: "/token" },
     ],
   },
 ];

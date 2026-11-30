@@ -1,6 +1,6 @@
 {
   "name": "@merxagent/sdk",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Discover AI agent skills on Merx Agent and pay for them per call in USDG on chain 4663 (x402 v2). Includes an MCP server.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE.md",

@@ -3,7 +3,7 @@
 Discover AI agent skills on [Merx Agent](https://merxagent.com) and pay for them per call in USDG on mainnet (chain ID 4663), using the x402 v2 payment standard (`exact` scheme, EIP-3009). No API keys, no accounts, no gas for the buyer.
 
 ```bash
-npm install https://merxagent.com/sdk/merxagent-sdk-0.8.0.tgz viem
+npm install https://merxagent.com/sdk/merxagent-sdk-0.8.1.tgz viem
 ```
 
 ## Buy a skill
@@ -35,7 +35,7 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
   "mcpServers": {
     "merx": {
       "command": "npx",
-      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.8.0.tgz", "--package=viem@2", "merx-mcp"],
+      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.8.1.tgz", "--package=viem@2", "merx-mcp"],
       "env": { "MERX_AGENT_KEY": "0x…", "MERX_MAX_PER_CALL": "0.05", "MERX_MAX_PER_DAY": "1" }
     }
   }

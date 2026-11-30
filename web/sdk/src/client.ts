@@ -253,9 +253,9 @@ export class Merx {
    */
   private async payWithPermit2<T>(required: PaymentRequired, payWith: PayWith, send: (headers?: Record<string, string>) => Promise<Response>): Promise<CallResult<T>> {
     const token = payWith.token.toLowerCase();
-    const option = required.accepts.find((a) => a.scheme === "exact" && a.network === this.network.caip2 && isPermit2Requirement(a) && typeof a.asset === "string" && a.asset.toLowerCase() === token && /^d+$/.test(a.amount));
+    const option = required.accepts.find((a) => a.scheme === "exact" && a.network === this.network.caip2 && isPermit2Requirement(a) && typeof a.asset === "string" && a.asset.toLowerCase() === token && /^\d+$/.test(a.amount));
     if (!option) throw new MerxError("no_supported_payment", `Seller does not accept ${payWith.token} through Permit2`, 402);
-    if (!/^d+$/.test(payWith.maxAmount) || BigInt(option.amount) > BigInt(payWith.maxAmount)) {
+    if (!/^\d+$/.test(payWith.maxAmount) || BigInt(option.amount) > BigInt(payWith.maxAmount)) {
       throw new MerxError("policy_blocked", `Seller asks ${option.amount} base units, above the ${payWith.maxAmount} allowed for this call`, 402);
     }
     if (!this.signer) throw new MerxError("no_signer", "A signer is required to pay for this call", 402);

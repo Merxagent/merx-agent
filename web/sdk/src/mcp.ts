@@ -5,7 +5,7 @@ import { formatUnits } from "viem";
 import { Merx, MerxError, type CatalogSkill } from "./client.ts";
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
-const SERVER_INFO = { name: "merx", version: "0.8.0" };
+const SERVER_INFO = { name: "merx", version: "0.8.1" };
 
 type JsonRpcId = string | number | null;
 interface JsonRpcRequest {

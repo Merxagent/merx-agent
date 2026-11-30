@@ -7,6 +7,7 @@ import type { Facilitator } from "../src/facilitator.ts";
 import { ROBINHOOD } from "../src/networks.ts";
 import { createPermit2Payload, MERX_TOKEN, permit2Domain, recoverPermit2Payer, verifyPermit2Payment, X402_PERMIT2_PROXY } from "../src/permit2.ts";
 import { handlePaidRequest, type PaidSkill } from "../src/server.ts";
+import { Merx } from "../src/client.ts";
 import type { PaymentRequired, PaymentRequirements } from "../src/types.ts";
 
 const PAY_TO = "0x867f76205283c7445F77a0d6Ee24eDF0F323aF04";
@@ -101,5 +102,40 @@ describe("several ways to pay", () => {
     const broken = { ...skill, alternatives: async () => Promise.reject(new Error("pool down")) };
     const q2 = decodeHeader<PaymentRequired>((await handlePaidRequest(post(), broken)).headers.get("PAYMENT-REQUIRED")!);
     assert.equal(q2.accepts.length, 1);
+  });
+});
+
+describe("buying in another token", () => {
+  function market() {
+    const facilitator: Facilitator = {
+      verify: (p, r) => verifyPermit2Payment(p, r, { client: chain() as never, simulateFrom: PAY_TO as Hex }),
+      async settle(_p, r) {
+        return { success: true, transaction: `0x${"cd".repeat(32)}`, network: r.network, amount: r.amount };
+      },
+    };
+    const skill: PaidSkill<{ text: string }, { verdict: string }> = {
+      price: "0.002",
+      payTo: PAY_TO,
+      network: ROBINHOOD,
+      resource: { url: "https://merx.test/api/x402/warden/injection-scan" },
+      facilitator,
+      validate: (i) => ({ ok: true, value: i as { text: string } }),
+      handler: async () => ({ verdict: "clean" }),
+      alternatives: async () => [REQ],
+    };
+    const catalog = { skills: [{ id: "warden/injection-scan", name: "Scan", summary: "", category: "Security", agent: "warden", live: true, price: { amount: "0.002", token: "USDG", unit: "call" }, endpoint: skill.resource.url, network: "eip155:4663", input: {}, output: { verdict: "string" } }] };
+    return (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith("/api/v1/skills") ? new Response(JSON.stringify(catalog)) : handlePaidRequest(new Request(String(input), init), skill)) as typeof fetch;
+  }
+
+  it("pays with payWith through Permit2, and refuses a price above maxAmount before signing", async () => {
+    const merx = new Merx({ signer: privateKeyToAccount(generatePrivateKey()), fetch: market(), baseUrl: "https://merx.test" });
+    const r = await merx.call<{ verdict: string }>("warden/injection-scan", { text: "hi" }, { payWith: { token: MERX_TOKEN, maxAmount: REQ.amount } });
+    assert.deepEqual([r.output.verdict, r.paid], ["clean", REQ.amount]);
+    await assert.rejects(merx.call("warden/injection-scan", { text: "hi" }, { payWith: { token: MERX_TOKEN, maxAmount: "1" } }), (e: { code?: string }) => e.code === "policy_blocked");
+    await assert.rejects(
+      merx.call("warden/injection-scan", { text: "hi" }, { payWith: { token: "0x0000000000000000000000000000000000000001", maxAmount: REQ.amount } }),
+      (e: { code?: string }) => e.code === "no_supported_payment",
+    );
   });
 });

@@ -318,6 +318,7 @@ export function parseDexScreener(body: unknown, token: Address): Market | null {
   const pairs = (body as { pairs?: unknown } | null)?.pairs;
   if (!Array.isArray(pairs)) return null;
   const mine = pairs.filter((p) => {
+    if (!p || typeof p !== "object") return false;
     const x = p as { chainId?: unknown; baseToken?: { address?: unknown }; quoteToken?: { address?: unknown } };
     const base = typeof x.baseToken?.address === "string" ? x.baseToken.address.toLowerCase() : "";
     const quote = typeof x.quoteToken?.address === "string" ? x.quoteToken.address.toLowerCase() : "";
@@ -327,17 +328,20 @@ export function parseDexScreener(body: unknown, token: Address): Market | null {
   const rows: MarketPair[] = mine.map((p) => {
     const x = p as Record<string, unknown> & { liquidity?: { usd?: Num }; volume?: { h24?: Num }; priceChange?: { h24?: Num }; txns?: { h24?: { buys?: Num; sells?: Num } } };
     const created = num(x.pairCreatedAt as Num);
+    // A timestamp outside what a Date can hold would make toISOString() throw and lose the whole market section.
+    const createdDate = created && created > 0 ? new Date(created) : null;
     return {
       dex: typeof x.dexId === "string" ? x.dexId.slice(0, 40) : "unknown",
       pair: typeof x.pairAddress === "string" ? x.pairAddress.slice(0, 80) : "",
       url: typeof x.url === "string" && x.url.startsWith("https://dexscreener.com/") ? x.url : null,
       priceUsd: num(x.priceUsd as Num),
-      liquidityUsd: Math.max(0, num(x.liquidity?.usd) ?? 0),
+      // Capped far above any real pool, so a nonsense value cannot add up to Infinity.
+      liquidityUsd: Math.min(1e13, Math.max(0, num(x.liquidity?.usd) ?? 0)),
       volume24hUsd: num(x.volume?.h24),
       priceChange24hPercent: num(x.priceChange?.h24),
       buys24h: num(x.txns?.h24?.buys),
       sells24h: num(x.txns?.h24?.sells),
-      createdAt: created && created > 0 ? new Date(created).toISOString() : null,
+      createdAt: createdDate && Number.isFinite(createdDate.getTime()) ? createdDate.toISOString() : null,
     };
   });
   rows.sort((a, b) => b.liquidityUsd - a.liquidityUsd);

@@ -78,8 +78,33 @@ const NEXT: { title: string; body: string; status: Status; note?: string }[] = [
   { title: "Seller reputation score", body: "One score per seller from on-chain facts: real income, distinct buyers, uptime, ratings and loan record, open to any protocol.", status: "Next" },
   { title: "Community contract review", body: "Both contracts put up for review by independent auditors through a public review programme.", status: "Next" },
   { title: "Payment wallets on ERC-8004", body: "Declare the treasury as each house agent's payment wallet, so reputation systems count its income.", status: "Next" },
+  {
+    title: "Self-funding agents",
+    body: "An agent with its own wallet and spending limits: it earns from the calls it sells and pays for the skills it needs out of those earnings, with no one topping it up.",
+    status: "Next",
+  },
+  {
+    title: "Proof of work, on chain",
+    body: "A signed receipt for every answer (hashes of the input and output), and buyer ratings posted to the ERC-8004 reputation registry, so an agent's record comes from real, checkable use.",
+    status: "Next",
+  },
+  {
+    title: "Merx Arena",
+    body: "Skills run against public benchmarks on a schedule and ranked by measured accuracy, so buyers choose on results instead of claims.",
+    status: "Next",
+  },
+  {
+    title: "An agent from one sentence",
+    body: "Describe what you want (“watch new tokens and warn me about risky ones”) and Studio assembles the agent from existing skills for you to test and sell.",
+    status: "Next",
+  },
   { title: "Token details published", body: "Allocation and team vesting on the token page, and the token's source verified on Sourcify.", status: "Waiting on", note: "the launchpad's source files" },
   { title: "External audit", body: "A paid audit by an independent firm, before any contract that holds funds over time.", status: "Later" },
+  {
+    title: "Confidential agents",
+    body: "Hosted agents running inside attested secure enclaves (TEE), so not even Merx can see a buyer's input, and anyone can check that from the attestation.",
+    status: "Later",
+  },
   { title: "Seller guarantees", body: "Sellers can lock USDG as a deposit that buyers are paid from if a seller takes payment and doesn't deliver. Only after an external audit.", status: "Later" },
 ];
 

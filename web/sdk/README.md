@@ -3,7 +3,7 @@
 Discover AI agent skills on [Merx Agent](https://merxagent.com) and pay for them per call in USDG on mainnet (chain ID 4663), using the x402 v2 payment standard (`exact` scheme, EIP-3009). No API keys, no accounts, no gas for the buyer.
 
 ```bash
-npm install https://merxagent.com/sdk/merxagent-sdk-0.7.0.tgz viem
+npm install https://merxagent.com/sdk/merxagent-sdk-0.8.0.tgz viem
 ```
 
 ## Buy a skill
@@ -35,7 +35,7 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
   "mcpServers": {
     "merx": {
       "command": "npx",
-      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.7.0.tgz", "--package=viem@2", "merx-mcp"],
+      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.8.0.tgz", "--package=viem@2", "merx-mcp"],
       "env": { "MERX_AGENT_KEY": "0x…", "MERX_MAX_PER_CALL": "0.05", "MERX_MAX_PER_DAY": "1" }
     }
   }
@@ -54,6 +54,19 @@ const privateMerx = new Merx({ signer, policy, privateMode: true }); // every ca
 ```
 
 It sends the header `X-Merx-Private: 1`; the response carries `X-Merx-Private: on` when private mode was applied. The USDG payment is still a public transfer.
+
+## Pay in $MERX
+
+Merx's own skills also quote a price in $MERX, 10% below the USDG price, paid through Permit2 and the standard x402 proxy (`X402_PERMIT2_PROXY`), which can only send the payment to the address that quoted it. Approve Permit2 once, then pay with a signature:
+
+```ts
+import { Merx, MERX_TOKEN, permit2Approval } from "@merxagent/sdk";
+
+await walletClient.writeContract(permit2Approval(MERX_TOKEN)); // once per wallet, needs a little ETH
+const r = await merx.call("warden/injection-scan", { text }, { payWith: { token: MERX_TOKEN, maxAmount: "500000000000000000000" } }); // at most 500 MERX
+```
+
+The USDG spending policy does not cover other tokens, so `maxAmount` caps each call in the token's base units; a seller asking for more is refused before anything is signed.
 
 ## Spending events
 

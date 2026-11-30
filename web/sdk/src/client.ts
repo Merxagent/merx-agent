@@ -3,9 +3,10 @@ import { createPaymentPayload, type TypedDataSigner } from "./eip3009.ts";
 import { decodeHeader, encodeHeader, tryDecodeHeader } from "./encoding.ts";
 import { networkByKey, type Network } from "./networks.ts";
 import { PolicyGuard, type SpendingPolicy } from "./policy.ts";
-import type { PaymentRequired, PaymentRequirements, SettleResponse } from "./types.ts";
+import type { Address, PaymentRequired, PaymentRequirements, SettleResponse } from "./types.ts";
 import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, HEADER_PRIVATE, X402_VERSION } from "./types.ts";
 import { trimTrailingSlashes } from "./url.ts";
+import { createPermit2Payload, isPermit2Requirement, type Permit2Signer } from "./permit2.ts";
 
 export const DEFAULT_BASE_URL = "https://merxagent.com";
 
@@ -88,6 +89,12 @@ export interface CallResult<T> {
    * from viem to show it. Null when nothing was paid.
    */
   paid: string | null;
+}
+
+/** Pay in a token other than USDG, through Permit2. `maxAmount` is in the token's base units (for MERX, 18 decimals). */
+export interface PayWith {
+  token: Address;
+  maxAmount: string;
 }
 
 export interface FindOptions {
@@ -182,11 +189,11 @@ export class Merx {
   }
 
   /** Calls a catalog skill by id ("agent/skill"), paying for it if the seller asks. */
-  async call<T = unknown>(skillId: string, input: unknown, options: { validateOutput?: boolean; private?: boolean } = {}): Promise<CallResult<T>> {
+  async call<T = unknown>(skillId: string, input: unknown, options: { validateOutput?: boolean; private?: boolean; payWith?: PayWith } = {}): Promise<CallResult<T>> {
     const skill = (await this.catalog()).find((s) => s.id === skillId);
     if (!skill) throw new MerxError("unknown_skill", `No skill with id ${skillId}`);
     if (!skill.live) throw new MerxError("not_live", `${skillId} is not accepting calls right now`);
-    const result = await this.fetchWithPayment<T>(skill.endpoint, input, { agentId: skill.agent, private: options.private });
+    const result = await this.fetchWithPayment<T>(skill.endpoint, input, { agentId: skill.agent, private: options.private, payWith: options.payWith });
     if (options.validateOutput !== false) {
       const missing = missingOutputFields(result.output, skill.output);
       if (missing.length) throw new MerxError("schema_violation", `Seller response is missing: ${missing.join(", ")}`);
@@ -195,7 +202,7 @@ export class Merx {
   }
 
   /** POSTs JSON to any x402 endpoint on this network and pays in USDG within the spending policy. */
-  async fetchWithPayment<T = unknown>(url: string, input: unknown, context: { agentId?: string; private?: boolean } = {}): Promise<CallResult<T>> {
+  async fetchWithPayment<T = unknown>(url: string, input: unknown, context: { agentId?: string; private?: boolean; payWith?: PayWith } = {}): Promise<CallResult<T>> {
     const privacy: Record<string, string> = (context.private ?? this.privateMode) ? { [HEADER_PRIVATE]: "1" } : {};
     const send = (headers: Record<string, string> = {}) =>
       this.fetchImpl(url, { method: "POST", headers: { "content-type": "application/json", ...privacy, ...headers }, body: JSON.stringify(input ?? {}) });
@@ -207,6 +214,7 @@ export class Merx {
     if (!required || required.x402Version !== X402_VERSION || !Array.isArray(required.accepts)) {
       throw new MerxError("invalid_payment_required", "Seller sent a malformed 402 response", 402);
     }
+    if (context.payWith) return this.payWithPermit2<T>(required, context.payWith, send);
     const option = this.pickRequirement(required.accepts);
     if (!option) throw new MerxError("no_supported_payment", `Seller does not accept USDG on ${this.network.caip2}`, 402);
     if (!this.signer) throw new MerxError("no_signer", "A signer is required to pay for this call", 402);
@@ -237,6 +245,30 @@ export class Merx {
       else hold.reservation.release();
       throw error;
     }
+  }
+
+/**
+   * Pays in another token through Permit2. The USDG spending policy does not cover other tokens, so `maxAmount` caps
+   * this call in the token's base units: a seller asking for more is refused before anything is signed.
+   */
+  private async payWithPermit2<T>(required: PaymentRequired, payWith: PayWith, send: (headers?: Record<string, string>) => Promise<Response>): Promise<CallResult<T>> {
+    const token = payWith.token.toLowerCase();
+    const option = required.accepts.find((a) => a.scheme === "exact" && a.network === this.network.caip2 && isPermit2Requirement(a) && typeof a.asset === "string" && a.asset.toLowerCase() === token && /^d+$/.test(a.amount));
+    if (!option) throw new MerxError("no_supported_payment", `Seller does not accept ${payWith.token} through Permit2`, 402);
+    if (!/^d+$/.test(payWith.maxAmount) || BigInt(option.amount) > BigInt(payWith.maxAmount)) {
+      throw new MerxError("policy_blocked", `Seller asks ${option.amount} base units, above the ${payWith.maxAmount} allowed for this call`, 402);
+    }
+    if (!this.signer) throw new MerxError("no_signer", "A signer is required to pay for this call", 402);
+    // viem accounts and wallet clients sign any typed data; the narrower TypedDataSigner type only describes USDG's.
+    const payload = await createPermit2Payload(this.signer as unknown as Permit2Signer, option, { resource: required.resource });
+    const second = await send({ [HEADER_PAYMENT_SIGNATURE]: encodeHeader(payload) });
+    const receipt = tryDecodeHeader<SettleResponse>(second.headers.get(HEADER_PAYMENT_RESPONSE));
+    if (second.status === 402 && !receipt?.success) {
+      const reason = receipt?.errorReason ?? tryDecodeHeader<PaymentRequired>(second.headers.get(HEADER_PAYMENT_REQUIRED))?.error ?? "payment_failed";
+      throw new MerxError(reason, `Payment was not accepted: ${reason}`, 402);
+    }
+    const output = await this.readOutput<T>(second);
+    return { output, receipt, paid: receipt?.success ? option.amount : null };
   }
 
   private pickRequirement(accepts: PaymentRequirements[]): PaymentRequirements | undefined {

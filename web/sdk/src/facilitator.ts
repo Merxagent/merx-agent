@@ -11,8 +11,9 @@ import type {
   VerifyResponse,
   X402ErrorCode,
 } from "./types.ts";
-import { X402_VERSION } from "./types.ts";
+import { payerOf, X402_VERSION } from "./types.ts";
 import { trimTrailingSlashes } from "./url.ts";
+import { isPermit2Payload, isPermit2Requirement, permit2SettleArgs, PERMIT2_PROXY_ABI, verifyPermit2Payment, X402_PERMIT2_PROXY, type Permit2PaymentPayload } from "./permit2.ts";
 
 export const EIP3009_ABI = parseAbi([
   "function balanceOf(address account) view returns (uint256)",
@@ -24,9 +25,12 @@ export const EIP3009_ABI = parseAbi([
 
 export const AUTHORIZATION_USED_TOPIC = toEventSelector("AuthorizationUsed(address,bytes32)");
 
+/** A payment payload of either transfer method: EIP-3009 (USDG) or Permit2 (any ERC-20, such as $MERX). */
+export type AnyPaymentPayload = PaymentPayload | Permit2PaymentPayload;
+
 export interface Facilitator {
-  verify(payload: PaymentPayload, requirements: PaymentRequirements): Promise<VerifyResponse>;
-  settle(payload: PaymentPayload, requirements: PaymentRequirements): Promise<SettleResponse>;
+  verify(payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<VerifyResponse>;
+  settle(payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<SettleResponse>;
 }
 
 const lower = (s: unknown) => (typeof s === "string" ? s.toLowerCase() : s);
@@ -41,7 +45,8 @@ export function requirementsMatch(accepted: PaymentRequirements, required: Payme
     lower(accepted.asset) === lower(required.asset) &&
     lower(accepted.payTo) === lower(required.payTo) &&
     accepted.extra?.name === required.extra?.name &&
-    accepted.extra?.version === required.extra?.version
+    accepted.extra?.version === required.extra?.version &&
+    (accepted.extra?.assetTransferMethod ?? "eip3009") === (required.extra?.assetTransferMethod ?? "eip3009")
   );
 }
 
@@ -154,7 +159,7 @@ export class HttpFacilitator implements Facilitator {
     this.headers = options.headers ?? {};
   }
 
-  private async post<T>(path: "verify" | "settle", payload: PaymentPayload, requirements: PaymentRequirements): Promise<T> {
+  private async post<T>(path: "verify" | "settle", payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<T> {
     const res = await this.fetchImpl(`${this.baseUrl}/${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", ...this.headers },
@@ -172,13 +177,13 @@ export class HttpFacilitator implements Facilitator {
     return body as T;
   }
 
-  async verify(payload: PaymentPayload, requirements: PaymentRequirements): Promise<VerifyResponse> {
+  async verify(payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<VerifyResponse> {
     const r = await this.post<Partial<VerifyResponse>>("verify", payload, requirements);
     if (typeof r.isValid !== "boolean") throw new Error("Facilitator verify response is malformed");
     return r as VerifyResponse;
   }
 
-  async settle(payload: PaymentPayload, requirements: PaymentRequirements): Promise<SettleResponse> {
+  async settle(payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<SettleResponse> {
     const r = await this.post<Partial<SettleResponse>>("settle", payload, requirements);
     if (typeof r.success !== "boolean") throw new Error("Facilitator settle response is malformed");
     return {
@@ -227,7 +232,9 @@ export class MerxFacilitator implements Facilitator {
     return !!this.options.relayer || (this.options.providers?.length ?? 0) > 0;
   }
 
-  verify(payload: PaymentPayload, requirements: PaymentRequirements): Promise<VerifyResponse> {
+  verify(payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<VerifyResponse> {
+    const simulateFrom = this.relayerAddress ?? this.options.simulateFrom ?? getAddress(requirements.payTo);
+    if (isPermit2Requirement(requirements)) return verifyPermit2Payment(payload, requirements, { client: this.options.client, simulateFrom, now: this.options.now });
     return verifyExactPayment(payload, requirements, {
       client: this.options.client,
       simulateFrom: this.relayerAddress ?? this.options.simulateFrom ?? getAddress(requirements.payTo),
@@ -272,29 +279,64 @@ export class MerxFacilitator implements Facilitator {
     return logs[0]?.transactionHash ?? "";
   }
 
-  private settled(payload: PaymentPayload, requirements: PaymentRequirements, transaction: string): SettleResponse {
+  private settled(payload: AnyPaymentPayload, requirements: PaymentRequirements, transaction: string): SettleResponse {
     return {
       success: true,
       transaction,
       network: requirements.network,
-      payer: getAddress(payload.payload.authorization.from),
+      payer: getAddress(payerOf(payload)!),
       amount: requirements.amount,
     };
   }
 
-  private failed(payload: PaymentPayload, requirements: PaymentRequirements, errorReason: string): SettleResponse {
+  private failed(payload: AnyPaymentPayload, requirements: PaymentRequirements, errorReason: string): SettleResponse {
+    const payer = payerOf(payload);
     return {
       success: false,
       errorReason,
       transaction: "",
       network: requirements.network,
-      payer: getAddress(payload.payload.authorization.from),
+      ...(payer ? { payer: getAddress(payer) } : {}),
     };
   }
 
-  async settle(payload: PaymentPayload, requirements: PaymentRequirements): Promise<SettleResponse> {
+  /** Permit2 settlement: the relayer calls the canonical x402 proxy, and success needs the token Transfer to the payee. */
+  private async settlePermit2(payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<SettleResponse> {
+    const relayer = this.options.relayer;
+    if (!relayer || !isPermit2Payload(payload)) return this.failed(payload, requirements, "unsupported_settlement_method");
+    let hash: Hex;
+    try {
+      const { request } = await this.options.client.simulateContract({ address: X402_PERMIT2_PROXY, abi: PERMIT2_PROXY_ABI, functionName: "settle", args: permit2SettleArgs(payload), account: relayer.account });
+      hash = await relayer.writeContract(request);
+    } catch {
+      return this.failed(payload, requirements, "invalid_transaction_state");
+    }
+    try {
+      const receipt = await this.options.client.waitForTransactionReceipt({ hash, timeout: 90_000 });
+      const a = payload.payload.permit2Authorization;
+      const pad = (x: string) => `0x${x.slice(2).toLowerCase().padStart(64, "0")}`;
+      const transferTopic = toEventSelector("Transfer(address,address,uint256)");
+      const paid =
+        receipt.status === "success" &&
+        receipt.logs.some(
+          (log) =>
+            log.address.toLowerCase() === requirements.asset.toLowerCase() &&
+            log.topics[0]?.toLowerCase() === transferTopic &&
+            log.topics[1]?.toLowerCase() === pad(a.from) &&
+            log.topics[2]?.toLowerCase() === pad(requirements.payTo) &&
+            BigInt(log.data) === BigInt(requirements.amount),
+        );
+      return paid ? this.settled(payload, requirements, hash) : this.failed(payload, requirements, "invalid_transaction_state");
+    } catch {
+      return this.failed(payload, requirements, "invalid_transaction_state");
+    }
+  }
+
+  async settle(payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<SettleResponse> {
     const check = await this.verify(payload, requirements);
     if (!check.isValid) return this.failed(payload, requirements, check.invalidReason ?? "invalid_payload");
+    if (isPermit2Requirement(requirements)) return this.settlePermit2(payload, requirements);
+    if (isPermit2Payload(payload)) return this.failed(payload, requirements, "invalid_payload");
 
     const relayer = this.options.relayer;
     if (relayer) {

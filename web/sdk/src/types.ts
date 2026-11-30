@@ -57,6 +57,20 @@ export interface PaymentPayload {
   extensions?: Record<string, unknown>;
 }
 
+/** The payer address of either payload kind: EIP-3009 or Permit2. Null when the payload has neither. */
+export function payerOf(payload: unknown): Address | null {
+  const p = (payload as { payload?: { authorization?: { from?: unknown }; permit2Authorization?: { from?: unknown } } } | null)?.payload;
+  const from = p?.authorization?.from ?? p?.permit2Authorization?.from;
+  return typeof from === "string" && /^0x[0-9a-fA-F]{40}$/.test(from) ? (from as Address) : null;
+}
+
+/** What makes one payment unique for its payer: the EIP-3009 or Permit2 nonce. */
+export function paymentNonceOf(payload: unknown): string | null {
+  const p = (payload as { payload?: { authorization?: { nonce?: unknown }; permit2Authorization?: { nonce?: unknown } } } | null)?.payload;
+  const nonce = p?.authorization?.nonce ?? p?.permit2Authorization?.nonce;
+  return typeof nonce === "string" ? nonce.toLowerCase() : null;
+}
+
 export interface VerifyResponse {
   isValid: boolean;
   invalidReason?: string;

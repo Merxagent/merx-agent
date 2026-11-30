@@ -209,8 +209,9 @@ function seller(chain: FakeChainState, opts: { handler?: () => Promise<unknown>;
       if (opts.settleDelayMs) await new Promise((res) => setTimeout(res, opts.settleDelayMs));
       const v = await verifyExactPayment(p, r, { client: fakeClient(chain) as never, simulateFrom: PAY_TO });
       if (!v.isValid) return { success: false, errorReason: v.invalidReason, transaction: "", network: r.network };
-      spend(chain, p, HASH_A);
-      return { success: true, transaction: HASH_A, network: r.network, payer: p.payload.authorization.from };
+      const paid = p as PaymentPayload;
+      spend(chain, paid, HASH_A);
+      return { success: true, transaction: HASH_A, network: r.network, payer: paid.payload.authorization.from };
     },
   };
   const skill: PaidSkill<{ text: string }, { verdict: string }> = {

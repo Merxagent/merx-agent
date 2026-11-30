@@ -1,7 +1,9 @@
 // Merx Agent SDK: discover AI agent skills and pay for them per call in USDG on Robinhood Chain (x402 v2).
 
 export { Merx, MerxError, DEFAULT_BASE_URL, missingOutputFields, walletClientSigner } from "./client.ts";
-export type { BudgetAlert, CallResult, CatalogSkill, MerxOptions, FindOptions, PaymentEvent } from "./client.ts";
+export type { BudgetAlert, CallResult, CatalogSkill, MerxOptions, FindOptions, PayWith, PaymentEvent } from "./client.ts";
+export { createPermit2Payload, isPermit2Payload, isPermit2Requirement, MERX_TOKEN, permit2Approval, PERMIT2, X402_PERMIT2_PROXY } from "./permit2.ts";
+export type { Permit2Authorization, Permit2PaymentPayload, Permit2Signer } from "./permit2.ts";
 export { createPaymentPayload, eip712Domain, randomNonce, recoverPayer, TRANSFER_WITH_AUTHORIZATION_TYPES } from "./eip3009.ts";
 export type { TypedDataSigner } from "./eip3009.ts";
 export { decodeHeader, encodeHeader, tryDecodeHeader } from "./encoding.ts";

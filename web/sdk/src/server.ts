@@ -1,9 +1,10 @@
 import { getAddress, parseUnits } from "viem";
 import { decodeHeader, encodeHeader } from "./encoding.ts";
-import type { Facilitator } from "./facilitator.ts";
+import { requirementsMatch, type AnyPaymentPayload, type Facilitator } from "./facilitator.ts";
 import type { Network } from "./networks.ts";
 import { isPrivatePayee, privateQuote, stealthExtra, type PrivatePayee } from "./private.ts";
-import type { Address, PaymentPayload, PaymentRequired, PaymentRequirements, ResourceInfo, SettleResponse } from "./types.ts";
+import type { Address, PaymentRequired, PaymentRequirements, ResourceInfo, SettleResponse } from "./types.ts";
+import { payerOf, paymentNonceOf } from "./types.ts";
 import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, HEADER_PRIVATE, X402_VERSION } from "./types.ts";
 
 export type Validation<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -25,6 +26,11 @@ export interface PaidSkill<I, O> {
   maxBodyBytes?: number;
   /** Extra fields for the quote's `extra`, such as stealth payment details. Never overrides the token's name and version. */
   extra?: Record<string, unknown>;
+  /**
+   * Other ways to pay, offered after the USDG price: for example the same call in another token through Permit2.
+   * Gets the validated input and, on the paid retry, the buyer's payload, so a quoted price can be honoured.
+   */
+  alternatives?: (input: I, payload: unknown) => PaymentRequirements[] | Promise<PaymentRequirements[]>;
 }
 
 export const CORS_HEADERS: Record<string, string> = {
@@ -63,8 +69,8 @@ function json(status: number, body: unknown, headers: Record<string, string> = {
   });
 }
 
-function paymentRequired(resource: ResourceInfo, requirements: PaymentRequirements, error: string) {
-  const body: PaymentRequired = { x402Version: X402_VERSION, error, resource, accepts: [requirements] };
+function paymentRequired(resource: ResourceInfo, accepts: PaymentRequirements[], error: string) {
+  const body: PaymentRequired = { x402Version: X402_VERSION, error, resource, accepts };
   return json(402, body, { [HEADER_PAYMENT_REQUIRED]: encodeHeader(body) });
 }
 
@@ -91,11 +97,11 @@ export async function handlePaidRequest<I, O>(request: Request, skill: PaidSkill
   if (!input.ok) return json(400, { error: "invalid_input", detail: input.error });
 
   const header = request.headers.get(HEADER_PAYMENT_SIGNATURE);
-  let payload: PaymentPayload | null = null;
+  let payload: AnyPaymentPayload | null = null;
   let malformed = false;
   if (header) {
     try {
-      payload = decodeHeader<PaymentPayload>(header);
+      payload = decodeHeader<AnyPaymentPayload>(header);
     } catch {
       malformed = true;
     }
@@ -118,19 +124,32 @@ export async function handlePaidRequest<I, O>(request: Request, skill: PaidSkill
   } catch {
     return json(500, { error: "pricing_failed", detail: "The seller could not price this request. You were not charged." });
   }
-  if (malformed) {
-    return json(400, { error: "invalid_payload" }, { [HEADER_PAYMENT_REQUIRED]: encodeHeader({ x402Version: X402_VERSION, error: "invalid_payload", resource: skill.resource, accepts: [requirements] }) });
+  // Other tokens are a bonus: if they cannot be priced right now, the USDG price still stands.
+  let offered: PaymentRequirements[] = [requirements];
+  if (skill.alternatives) {
+    try {
+      offered = [requirements, ...(await skill.alternatives(input.value, payload))];
+    } catch {
+      offered = [requirements];
+    }
   }
-  if (!payload) return paymentRequired(skill.resource, requirements, `${HEADER_PAYMENT_SIGNATURE} header is required`);
+  if (malformed) {
+    return json(400, { error: "invalid_payload" }, { [HEADER_PAYMENT_REQUIRED]: encodeHeader({ x402Version: X402_VERSION, error: "invalid_payload", resource: skill.resource, accepts: offered }) });
+  }
+  if (!payload) return paymentRequired(skill.resource, offered, `${HEADER_PAYMENT_SIGNATURE} header is required`);
+  // The option the buyer paid for; a payload matching none is checked against the USDG price and fails there.
+  const accepted = payload.accepted;
+  requirements = (accepted && typeof accepted === "object" ? offered.find((o) => requirementsMatch(accepted, o)) : undefined) ?? requirements;
 
-  const auth = payload?.payload?.authorization;
-  const claim = typeof auth?.from === "string" && typeof auth?.nonce === "string" ? `${auth.from.toLowerCase()}:${auth.nonce.toLowerCase()}` : null;
-  if (claim && inFlight.has(claim)) return paymentRequired(skill.resource, requirements, "payment_already_in_use");
+  const from = payerOf(payload);
+  const nonce = paymentNonceOf(payload);
+  const claim = from && nonce ? `${from.toLowerCase()}:${nonce}` : null;
+  if (claim && inFlight.has(claim)) return paymentRequired(skill.resource, offered, "payment_already_in_use");
   if (claim) inFlight.add(claim);
 
   try {
     const verification = await skill.facilitator.verify(payload, requirements);
-    if (!verification.isValid) return paymentRequired(skill.resource, requirements, verification.invalidReason ?? "invalid_payload");
+    if (!verification.isValid) return paymentRequired(skill.resource, offered, verification.invalidReason ?? "invalid_payload");
 
     let output: O;
     try {

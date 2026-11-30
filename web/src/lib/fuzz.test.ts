@@ -7,6 +7,7 @@ import type { Address } from "viem";
 import { decodeHeader, encodeHeader, tryDecodeHeader } from "../../sdk/src/encoding.ts";
 import { payerOf, paymentNonceOf } from "../../sdk/src/types.ts";
 import { scanText } from "./live/injection.ts";
+import { isCodeHost } from "./live/patch.ts";
 import { hasCashtag, mentionsToken, parseDexScreener, scanMetadata } from "./live/swarm.ts";
 import { merxAmount } from "./merx-pay.ts";
 import { MERX_TERMS } from "./merx-terms.ts";
@@ -110,6 +111,19 @@ describe("fuzz: DexScreener answers", () => {
           for (const n of [m.main.priceUsd, m.main.volume24hUsd, m.main.priceChange24hPercent, m.main.buys24h, m.main.sells24h]) assert.ok(n === null || Number.isFinite(n));
           assert.ok(m.main.createdAt === null || !Number.isNaN(Date.parse(m.main.createdAt)));
         }
+      }),
+      runs,
+    );
+  });
+});
+
+describe("fuzz: Patch's repository links", () => {
+  it("accepts only real code-host links, whatever text a package's metadata holds", () => {
+    for (const u of ["https://github.com/a/b", "https://www.gitlab.com/x", "http://codeberg.org/y"]) assert.ok(isCodeHost(u), u);
+    for (const u of ["https://evil.example/?github.com", "https://github.com.evil.example/a", "javascript:github.com", "github.com/a/b", ""]) assert.ok(!isCodeHost(u), u);
+    fc.assert(
+      fc.property(fc.oneof(text, fc.webUrl()), (u) => {
+        if (isCodeHost(u)) assert.ok(["github.com", "gitlab.com", "bitbucket.org", "codeberg.org"].includes(new URL(u).hostname.replace(/^www\./, "")));
       }),
       runs,
     );

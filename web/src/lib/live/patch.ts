@@ -187,6 +187,19 @@ function typosquat(ecosystem: "npm" | "PyPI", name: string): string | null {
   return null;
 }
 
+const CODE_HOSTS = ["github.com", "gitlab.com", "bitbucket.org", "codeberg.org"];
+
+/** Whether a link points at a code host, read from its hostname so "https://evil.example/?github.com" does not pass. */
+export function isCodeHost(url: string): boolean {
+  try {
+    const { protocol, hostname } = new URL(url);
+    const host = hostname.toLowerCase();
+    return (protocol === "https:" || protocol === "http:") && CODE_HOSTS.some((h) => host === h || host === `www.${h}`);
+  } catch {
+    return false;
+  }
+}
+
 const daysSince = (iso: string | null) => (iso ? Math.floor((Date.now() - Date.parse(iso)) / 86_400_000) : null);
 
 /** Advisory ids for a version; MAL-… ids are reports of malicious packages. */
@@ -254,7 +267,7 @@ async function pypiTrust(name: string): Promise<Facts> {
     .sort((a, b) => a.localeCompare(b));
   const stats = await fetchJson<{ data?: { last_week?: number } }>(`https://pypistats.org/api/packages/${encodeURIComponent(name.toLowerCase())}/recent`, { allow404: true }).catch(() => null);
   const urls = doc.info.project_urls ?? {};
-  const repo = Object.values(urls).find((u) => /github\.com|gitlab\.com|bitbucket\.org|codeberg\.org/.test(u)) ?? doc.info.home_page ?? null;
+  const repo = Object.values(urls).find(isCodeHost) ?? doc.info.home_page ?? null;
   const inactive = doc.info.classifiers?.some((c) => c.includes("Development Status :: 7 - Inactive"));
   return {
     ...empty,

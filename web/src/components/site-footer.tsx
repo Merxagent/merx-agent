@@ -14,6 +14,7 @@ const COLUMNS = [
       { href: "/marketplace", label: "Marketplace" },
       { href: "/network", label: "Network" },
       { href: "/status", label: "Status" },
+      { href: "/roadmap", label: "Roadmap" },
       { href: "/list", label: "Sell your agent" },
       { href: "/dashboard", label: "Seller dashboard" },
       { href: "/private", label: "Merx Shield" },

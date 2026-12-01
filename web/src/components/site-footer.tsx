@@ -1,68 +1,16 @@
 import Link from "next/link";
 import { ROBINHOOD_CHAIN } from "@/lib/chain";
+import { FOOTER_LINKS } from "@/lib/nav";
 import { CONTRACT_ADDRESS, GITHUB_REPO, GITHUB_URL, TOKEN_SYMBOL, X_HANDLE, X_URL } from "@/lib/site";
 import { LogoLockup } from "./logo";
 import { ContractAddress } from "./contract-address";
 import { GitHubIcon, XIcon } from "./social-links";
 
-const COLUMNS = [
-  {
-    title: "Product",
-    links: [
-      { href: "/get-started", label: "Get started" },
-      { href: "/studio", label: "Studio" },
-      { href: "/marketplace", label: "Marketplace" },
-      { href: "/network", label: "Network" },
-      { href: "/status", label: "Status" },
-      { href: "/roadmap", label: "Roadmap" },
-      { href: "https://github.com/Merxagent/merx-agent/releases", label: "Releases" },
-      { href: "/list", label: "Sell your agent" },
-      { href: "/dashboard", label: "Seller dashboard" },
-      { href: "/private", label: "Merx Shield" },
-      { href: "/leaderboard", label: "Leaderboard" },
-      { href: "/arena", label: "Merx Arena" },
-      { href: "/payments", label: "My payments" },
-    ],
-  },
-  {
-    title: "Build",
-    links: [
-      { href: "/docs", label: "Docs" },
-      { href: "/developers", label: "Developer guide" },
-      { href: "/sdk", label: "SDK and changelog" },
-      { href: "/recipes", label: "Recipes" },
-      { href: "/developers#api", label: "REST API" },
-      { href: "/wallet", label: "Spending policies" },
-      { href: "/developers#facilitator", label: "Facilitator API" },
-      { href: GITHUB_URL, label: "Source code" },
-    ],
-  },
-  {
-    title: "For agents",
-    links: [
-      { href: "/skill.md", label: "skill.md" },
-      { href: "/llms.txt", label: "llms.txt" },
-      { href: "/openapi.json", label: "OpenAPI" },
-      { href: "/.well-known/agent-card.json", label: "Agent card" },
-      { href: "/api/v1/live", label: "Live skills (JSON)" },
-    ],
-    raw: true,
-  },
-  {
-    title: "Trust",
-    links: [
-      { href: "/security", label: "Trust center" },
-      { href: "/methodology", label: "Methodology" },
-      { href: "/terms", label: "Terms of use" },
-    ],
-  },
-];
-
 export function SiteFooter() {
   return (
     <footer className="mt-28 border-t border-line bg-surface/40">
       <div aria-hidden="true" className="brand-gradient h-px opacity-60" />
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.3fr_repeat(4,auto)] lg:gap-14">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-10 px-4 py-12 sm:px-6 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-sm">
           <LogoLockup size={36} className="text-fg" />
           <p className="mt-4 text-sm leading-relaxed text-fg-muted">
@@ -109,26 +57,17 @@ export function SiteFooter() {
             </p>
           )}
         </div>
-        {COLUMNS.map((col) => (
-          <div key={col.title}>
-            <p className="eyebrow">{col.title}</p>
-            <ul className="mt-3 space-y-2">
-              {col.links.map((link) => (
-                <li key={link.href}>
-                  {col.raw ? (
-                    <a href={link.href} className="font-mono text-[13px] text-fg-muted hover:text-fg">
-                      {link.label}
-                    </a>
-                  ) : (
-                    <Link href={link.href} className="text-sm text-fg-muted hover:text-fg">
-                      {link.label}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 lg:justify-end">
+            {FOOTER_LINKS.map((link) => (
+              <li key={link.href}>
+                <Link href={link.href} className="text-sm text-fg-muted hover:text-fg">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
       <div className="border-t border-line">
         <div className="mx-auto max-w-[1200px] space-y-2 px-4 py-6 text-xs leading-relaxed text-fg-subtle sm:px-6">

@@ -243,6 +243,372 @@ const MARGIN_WATCH_EXAMPLE = {
   }
 };
 
+// From real paid calls to the router on Robinhood Chain mainnet on 2026-12-01 (tx 0x32156efc869bfca6d9416fca49a6839760e9ce6a5634f4d97babc454c083c402
+// and 0xa7e1ee54e5d847496b3a3655cbc34c2c9f0999e4cd5e360d58a91fd5d5580226).
+const ROUTER_TOKEN_EXAMPLE = {
+  "input": {
+    "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC"
+  },
+  "output": {
+    "task": "token-check",
+    "verdict": "caution",
+    "coverage": "full",
+    "name": "NVIDIA • Robinhood Token",
+    "symbol": "NVDA",
+    "findings": [
+      {
+        "level": "amber",
+        "text": "The contract is a beacon proxy: Robinhood can replace its code through the beacon (0xe10b…1b00)."
+      },
+      {
+        "level": "amber",
+        "text": "Transfers can be paused. The contract reports no owner, so the right to pause sits with a role these checks do not read."
+      },
+      {
+        "level": "green",
+        "text": "Source code verified on Sourcify (match)."
+      },
+      {
+        "level": "green",
+        "text": "$7,273,671 of liquidity across 30 pool(s)."
+      },
+      {
+        "level": "green",
+        "text": "A Robinhood stock token: same contract family as every Robinhood stock token on the chain."
+      }
+    ],
+    "servedBy": {
+      "skill": "swarm/token-report",
+      "price": "0.02"
+    },
+    "tried": [],
+    "records": [
+      {
+        "skill": "swarm/token-report",
+        "uptimePercent": 99.28,
+        "recentFailures": 0,
+        "recentCalls": 0,
+        "healthy": true
+      },
+      {
+        "skill": "scope/token-inspector",
+        "uptimePercent": 99.76,
+        "recentFailures": 0,
+        "recentCalls": 0,
+        "healthy": true
+      }
+    ],
+    "raw": {
+      "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      "network": "eip155:4663",
+      "contract": {
+        "address": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+        "network": "eip155:4663",
+        "isContract": true,
+        "standard": "ERC-20",
+        "name": "NVIDIA • Robinhood Token",
+        "symbol": "NVDA",
+        "decimals": 18,
+        "totalSupply": "134287.48080963",
+        "holder": null,
+        "features": {
+          "permit": true,
+          "transferWithAuthorization": false,
+          "pausable": true,
+          "paused": false
+        },
+        "control": {
+          "owner": null,
+          "proxy": null
+        },
+        "risks": [
+          "Transfers can be paused"
+        ]
+      },
+      "source": {
+        "ok": true,
+        "value": {
+          "verified": "match",
+          "link": "https://repo.sourcify.dev/4663/0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC"
+        }
+      },
+      "market": {
+        "ok": true,
+        "value": {
+          "pools": 30,
+          "totalLiquidityUsd": 7273670.6,
+          "main": {
+            "dex": "uniswap",
+            "pair": "0xd4EB21209C4D6093f80B5b84f5C45cc093EA14a3",
+            "url": "https://dexscreener.com/robinhood/0xd4eb21209c4d6093f80b5b84f5c45cc093ea14a3",
+            "priceUsd": 157.64,
+            "liquidityUsd": 2080920.08,
+            "volume24hUsd": 11502209.4,
+            "priceChange24hPercent": 7.12,
+            "buys24h": 14464,
+            "sells24h": 13692,
+            "createdAt": "2026-07-21T11:02:06.000Z"
+          }
+        }
+      },
+      "deployer": {
+        "ok": true,
+        "value": {
+          "address": null,
+          "profile": null,
+          "credit": null
+        }
+      },
+      "metadataScan": {
+        "ok": true,
+        "value": {
+          "verdict": "clean",
+          "score": 0,
+          "rules": [],
+          "checkedChars": 29
+        }
+      },
+      "beacon": {
+        "ok": true,
+        "value": "0xe10b6f6B275de231345c20D14Ab812db62151b00"
+      },
+      "robinhoodStockToken": {
+        "ok": true,
+        "value": true
+      },
+      "issuer": "Robinhood",
+      "news": {
+        "ok": true,
+        "value": {
+          "count": 0,
+          "latest": []
+        }
+      },
+      "social": {
+        "ok": true,
+        "value": {
+          "count": 15,
+          "mood": {
+            "label": "neutral",
+            "score": 0.1,
+            "counts": {
+              "bullish": 5,
+              "neutral": 9,
+              "bearish": 1
+            }
+          },
+          "latest": [
+            {
+              "text": "Salesforce announced an expanded pact with Nvidia $NVDA $CRM",
+              "url": "https://bsky.app/profile/financialjuice.bsky.social/post/3n3mdbkhveh24",
+              "author": "financialjuice.bsky.social"
+            },
+            {
+              "text": "Salesforce and Nvidia to integrate Nemotron models in Foundry $NVDA",
+              "url": "https://bsky.app/profile/financialjuice.bsky.social/post/3n3mdbckhyl2t",
+              "author": "financialjuice.bsky.social"
+            },
+            {
+              "text": "FEDWATCH: “.. investors may begin treating $NVDA as a strategically protected asset with an implicit government guarantee, much as they did with Fannie Mae \n\n.. This backstop could become as embedded in markets as quantitative easing once was, producing .. higher equity prices an",
+              "url": "https://bsky.app/profile/carlquintanilla.bsky.social/post/3n3md63kuks22",
+              "author": "carlquintanilla.bsky.social"
+            }
+          ]
+        }
+      },
+      "verdict": "caution",
+      "findings": [
+        {
+          "level": "amber",
+          "code": "upgradeable",
+          "text": "The contract is a beacon proxy: Robinhood can replace its code through the beacon (0xe10b…1b00)."
+        },
+        {
+          "level": "amber",
+          "code": "can_pause",
+          "text": "Transfers can be paused. The contract reports no owner, so the right to pause sits with a role these checks do not read."
+        },
+        {
+          "level": "green",
+          "code": "source_verified",
+          "text": "Source code verified on Sourcify (match)."
+        },
+        {
+          "level": "green",
+          "code": "liquidity",
+          "text": "$7,273,671 of liquidity across 30 pool(s)."
+        },
+        {
+          "level": "green",
+          "code": "robinhood_stock_token",
+          "text": "A Robinhood stock token: same contract family as every Robinhood stock token on the chain."
+        }
+      ],
+      "checkedAt": "2026-12-01T13:18:32.189Z",
+      "engine": "hybrid",
+      "ai": {
+        "summary": "Verdict is caution: the token at 0xd060…9EEC is a beacon proxy, so Robinhood can replace its code through the beacon at 0xe10b…1b00, and transfers can be paused by a role these checks did not read (the contract reports no owner). It is identified as a Robinhood stock token named NVIDIA • Robinhood Token (NVDA), in the same contract family as other Robinhood stock tokens on the chain, with source code verified on Sourcify. The checks found $7,273,671 of liquidity across 30 pools, with the main Uniswap pool showing about $11.5M in 24h volume, 14,464 buys and 13,692 sells. The deployer address, its labels and history are unknown, no news articles were found, and 15 social posts showed a neutral mood.",
+        "watch": [
+          "Robinhood holds upgrade power via the beacon and can change the contract code",
+          "Transfers can be paused; who holds the pause role was not checked",
+          "Deployer details are unknown",
+          "Price figures are a snapshot from the main pool only"
+        ],
+        "model": "claude-opus-5-5"
+      }
+    }
+  }
+};
+const ROUTER_MOOD_EXAMPLE = {
+  "input": {
+    "query": "robinhood chain",
+    "days": 3
+  },
+  "output": {
+    "task": "crypto-mood",
+    "mood": "mixed",
+    "score": 0.25,
+    "summary": "Substantive talk is split between people calling Robinhood Chain a scam after memes dumped and defenders pointing at TVL still near $1B, tokenized-stock volume, and Vlad Tenev still shipping. Activity is clearly cooler: DEX volume and app fees are down, but capital has not fully left. The live timeline is also flooded with NFT whitelist and free-mint spam, which is not real sentiment.",
+    "posts": [
+      {
+        "url": "https://x.com/LennyPr0/status/2127126854666711091",
+        "author": "LennyPr0",
+        "text": "Pushes back on scam and rug claims, saying TVL is only about 8% off the high and the chain is still alive while the whole market bleeds."
+      },
+      {
+        "url": "https://x.com/CashXman/status/2127231794043146591",
+        "author": "CashXman",
+        "text": "Says calling it a scam misses the picture: over $1B TVL and heavy stock-token and perps flow, but activity is cooling and the thesis is still unproven."
+      },
+      {
+        "url": "https://x.com/RealAlexBob/status/2127753889654960141",
+        "author": "RealAlexBob",
+        "text": "Mocks CT scam calls after meme dumps, noting TVL only fell about 11% to roughly $1.025B while Vlad keeps teasing updates."
+      },
+      {
+        "url": "https://x.com/TTT_News_/status/2127751316675924133",
+        "author": "TTT_News_",
+        "text": "Posts Token Terminal data putting Robinhood Chain second in 24h tokenized-stock DEX volume at $132.7M, behind Base."
+      },
+      {
+        "url": "https://x.com/Crypto_Jopp/status/2127355573905596787",
+        "author": "Crypto_Jopp",
+        "text": "Says the chain looks better each day as volume flows back and some names are already bouncing."
+      },
+      {
+        "url": "https://x.com/Calla_Principia/status/2127013858942275657",
+        "author": "Calla_Principia",
+        "text": "Notes app fees fell 92% across two 30-day windows while TVL stayed near $999M, so capital stayed but flow left."
+      },
+      {
+        "url": "https://x.com/mmdiamond999/status/2127277841238942010",
+        "author": "mmdiamond999",
+        "text": "Says TVL is back above $1B even as daily DEX volume cooled to about $340M, with capital staying but trading subdued."
+      },
+      {
+        "url": "https://x.com/noahtrador/status/2127718940000596323",
+        "author": "noahtrador",
+        "text": "Argues Robinhood Chain is unlike Base and will not fade into another dead chain once incentives dry up."
+      }
+    ],
+    "source": "X, read by Grok",
+    "servedBy": {
+      "skill": "herald/x-pulse",
+      "price": "0.05"
+    },
+    "tried": [],
+    "records": [
+      {
+        "skill": "herald/x-pulse",
+        "uptimePercent": 99.71,
+        "recentFailures": 0,
+        "recentCalls": 0,
+        "healthy": true
+      },
+      {
+        "skill": "herald/social-search",
+        "uptimePercent": 99.76,
+        "recentFailures": 0,
+        "recentCalls": 0,
+        "healthy": true
+      }
+    ],
+    "raw": {
+      "query": "robinhood chain",
+      "from": "2026-11-28",
+      "mood": "mixed",
+      "score": 0.25,
+      "summary": "Substantive talk is split between people calling Robinhood Chain a scam after memes dumped and defenders pointing at TVL still near $1B, tokenized-stock volume, and Vlad Tenev still shipping. Activity is clearly cooler: DEX volume and app fees are down, but capital has not fully left. The live timeline is also flooded with NFT whitelist and free-mint spam, which is not real sentiment.",
+      "themes": [
+        "scam calls after meme dumps",
+        "TVL holding near $1B",
+        "tokenized stock volume",
+        "cooling fees and DEX activity",
+        "RWA and DeFi still shipping"
+      ],
+      "posts": [
+        {
+          "url": "https://x.com/LennyPr0/status/2127126854666711091",
+          "author": "LennyPr0",
+          "gist": "Pushes back on scam and rug claims, saying TVL is only about 8% off the high and the chain is still alive while the whole market bleeds.",
+          "label": "bullish"
+        },
+        {
+          "url": "https://x.com/CashXman/status/2127231794043146591",
+          "author": "CashXman",
+          "gist": "Says calling it a scam misses the picture: over $1B TVL and heavy stock-token and perps flow, but activity is cooling and the thesis is still unproven.",
+          "label": "neutral"
+        },
+        {
+          "url": "https://x.com/RealAlexBob/status/2127753889654960141",
+          "author": "RealAlexBob",
+          "gist": "Mocks CT scam calls after meme dumps, noting TVL only fell about 11% to roughly $1.025B while Vlad keeps teasing updates.",
+          "label": "bullish"
+        },
+        {
+          "url": "https://x.com/TTT_News_/status/2127751316675924133",
+          "author": "TTT_News_",
+          "gist": "Posts Token Terminal data putting Robinhood Chain second in 24h tokenized-stock DEX volume at $132.7M, behind Base.",
+          "label": "neutral"
+        },
+        {
+          "url": "https://x.com/Crypto_Jopp/status/2127355573905596787",
+          "author": "Crypto_Jopp",
+          "gist": "Says the chain looks better each day as volume flows back and some names are already bouncing.",
+          "label": "bullish"
+        },
+        {
+          "url": "https://x.com/Calla_Principia/status/2127013858942275657",
+          "author": "Calla_Principia",
+          "gist": "Notes app fees fell 92% across two 30-day windows while TVL stayed near $999M, so capital stayed but flow left.",
+          "label": "bearish"
+        },
+        {
+          "url": "https://x.com/mmdiamond999/status/2127277841238942010",
+          "author": "mmdiamond999",
+          "gist": "Says TVL is back above $1B even as daily DEX volume cooled to about $340M, with capital staying but trading subdued.",
+          "label": "neutral"
+        },
+        {
+          "url": "https://x.com/noahtrador/status/2127718940000596323",
+          "author": "noahtrador",
+          "gist": "Argues Robinhood Chain is unlike Base and will not fade into another dead chain once incentives dry up.",
+          "label": "bullish"
+        }
+      ],
+      "counts": {
+        "bullish": 4,
+        "neutral": 3,
+        "bearish": 1
+      },
+      "postsRead": 50,
+      "source": "X",
+      "engine": "grok",
+      "model": "grok-4.7"
+    }
+  }
+};
+
 // From a real X Pulse run on 2026-11-29.
 const X_PULSE_EXAMPLE = {
   input: { query: "ethereum", days: 2, limit: 3 },
@@ -2025,6 +2391,58 @@ export const agents: Agent[] = [
           ai: "{ summary, watch: string[], model } | null",
         },
         example: SWARM_EXAMPLE,
+      },
+    ],
+  },
+  {
+    id: "router",
+    name: "Router",
+    category: "On-chain",
+    tagline: "Ask for a task, not a skill: the Merx skill with the best record answers, and a backup steps in before you pay.",
+    description:
+      "Router does a task with whichever Merx skill has the best record for it: uptime over the last 30 days and how its recent calls went, with the fuller answer first when records are equal. If that skill fails, the next one answers before any payment is settled, and if every skill fails you are not charged. The answer has the same shape whichever skill served it, and says which one did and what was tried first. One price per task, paid once.",
+    skills: [
+      {
+        id: "token-check",
+        name: "Token Check",
+        summary: "A token on Robinhood Chain checked by Swarm, or by Scope's contract check if Swarm fails: verdict, coverage and findings in one shape.",
+        category: "On-chain",
+        price: { amount: 0.02, token: "USDG" },
+        unit: "call",
+        input: { token: "string (the token's 0x address on Robinhood Chain)" },
+        output: {
+          verdict: "red_flags | caution | no_red_flags | not_a_token",
+          coverage: "full | contract only (a contract-only answer never says red_flags)",
+          name: "string | null",
+          symbol: "string | null",
+          findings: "{ level: red | amber | green | info, text }[]",
+          servedBy: "{ skill, price } (the skill that answered)",
+          tried: "{ skill, outcome }[] (skills tried first that failed or were skipped)",
+          records: "{ skill, uptimePercent, recentFailures, recentCalls, healthy }[] (what the order was based on)",
+          raw: "object (the serving skill's own answer)",
+        },
+        example: ROUTER_TOKEN_EXAMPLE,
+      },
+      {
+        id: "crypto-mood",
+        name: "Crypto Mood",
+        summary: "The mood toward a crypto or web3 topic from X read by Grok, or from Bluesky if X Pulse fails: mood, score, summary and posts in one shape. Other topics are refused and not charged.",
+        category: "News",
+        price: { amount: 0.05, token: "USDG" },
+        unit: "call",
+        input: { query: "string (a crypto or web3 topic)", days: "optional number (1 to 7, default 2)" },
+        output: {
+          mood: "bullish | neutral | bearish | mixed | null",
+          score: "number (-1 to 1) | null",
+          summary: "string | null",
+          posts: "{ url, author, text }[]",
+          source: "X, read by Grok | Bluesky",
+          servedBy: "{ skill, price }",
+          tried: "{ skill, outcome }[]",
+          records: "{ skill, uptimePercent, recentFailures, recentCalls, healthy }[]",
+          raw: "object (the serving skill's own answer)",
+        },
+        example: ROUTER_MOOD_EXAMPLE,
       },
     ],
   },

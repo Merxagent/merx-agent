@@ -6,6 +6,8 @@ import { beaconOf, checkPositions, collateralMarkets, parseMarketId, parseOwner,
 import { currentMarkets, loadMarkets } from "../margin-listed.ts";
 import { parseWebhook, startWatch, watchSecret, WATCH_DAYS, type AlertAt } from "../margin-watch.ts";
 import { SITE_URL } from "../site.ts";
+import { loadHealth, uptimePercent } from "../health.ts";
+import { CRYPTO_MOOD, route, TOKEN_CHECK, type Task } from "./router.ts";
 import { parseDexScreener, tokenDueDiligence, tokenMetadata } from "./swarm.ts";
 import { fetchJson } from "./net.ts";
 import { chainSnapshot, parseAddress, profileWallet, type ChainReads } from "./chain-reads.ts";
@@ -580,6 +582,39 @@ const tokenReport: LiveSkill<{ token: `0x${string}` }> = {
   },
 };
 
+/** Runs a router task against the live skills, ordered by their uptime over the last 30 days. */
+async function routed<I, A>(task: Task<I, A>, input: I, ctx: LiveContext) {
+  const health = await loadHealth().catch(() => null);
+  const r = await route(task, input, ctx, { skills: LIVE_SKILLS, uptime: (k) => (health ? uptimePercent(health, k, 30) : null) });
+  return { task: r.task, ...r.answer, servedBy: r.servedBy, tried: r.tried, records: r.records, raw: r.raw };
+}
+
+const routerTokenCheck: LiveSkill<{ token: `0x${string}` }> = {
+  key: "router/token-check",
+  price: "0.02",
+  description: "Checks a token on Robinhood Chain with the Merx skill that has the best record (Swarm, then Scope), moving to the next if one fails before you are charged. One answer shape: verdict, coverage and findings.",
+  validate(input) {
+    const token = isObject(input) ? parseAddress(input.token) : null;
+    return token ? { ok: true, value: { token } } : { ok: false, error: "token must be a 0x address" };
+  },
+  run: (input, ctx) => routed(TOKEN_CHECK, input, ctx),
+};
+
+const routerCryptoMood: LiveSkill<{ query: string; days: number }> = {
+  key: "router/crypto-mood",
+  price: "0.05",
+  description: "The mood toward a crypto or web3 topic from the Merx skill that has the best record (X read by Grok, then Bluesky), moving to the next if one fails before you are charged. One answer shape: mood, score, summary and posts.",
+  validate(input) {
+    if (!isObject(input)) return { ok: false, error: "input must be an object" };
+    const query = queryField(input, true);
+    if (!query.ok) return query;
+    const days = intField(input, "days", 1, 7, 2);
+    if (!days.ok) return days;
+    return { ok: true, value: { query: query.value!, days: days.value } };
+  },
+  run: (input, ctx) => routed(CRYPTO_MOOD, input, ctx),
+};
+
 export const LIVE_SKILLS: Record<string, LiveSkill<never, unknown>> = Object.fromEntries(
   [
     injectionScan,
@@ -606,6 +641,8 @@ export const LIVE_SKILLS: Record<string, LiveSkill<never, unknown>> = Object.fro
     positionCheck,
     positionWatch,
     tokenReport,
+    routerTokenCheck,
+    routerCryptoMood,
   ].map((s) => [s.key, s as unknown as LiveSkill<never, unknown>]),
 );
 

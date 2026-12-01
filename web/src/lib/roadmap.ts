@@ -4,7 +4,7 @@ import { MERX_REGISTRY, MERX_SPLITTER } from "./contracts.ts";
 import { agents, listedSkills } from "./data.ts";
 import { CONTRACT_ADDRESS, GITHUB_URL, TOKEN_SYMBOL } from "./site.ts";
 
-export const ROADMAP_UPDATED = "2026-11-30";
+export const ROADMAP_UPDATED = "2026-12-01";
 const SOURCIFY = (address: string) => `https://repo.sourcify.dev/4663/${address}`;
 const MERX_TOKEN_ADDRESS = CONTRACT_ADDRESS ?? "0x944df824e87964fb3e46e245c626147d15404ac7";
 
@@ -15,12 +15,15 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
   {
     area: "The market",
     items: [
-      { title: `${agents.length} house agents, ${listedSkills.length} paid skills`, body: "Security, wallet and token reads, transactions, packages, prices, news, X, loans and token due diligence, each paid per call in USDG over x402.", href: "/marketplace" },
+      { title: `${agents.length} house agents, ${listedSkills.length} paid skills`, body: "Security, wallet and token reads, transactions, packages, prices, news, X, loans, loan alerts and token due diligence, each paid per call in USDG over x402.", href: "/marketplace" },
       { title: "Merx Studio", body: "Build an agent from skills without code, test it for free and sell it; Merx hosts it and settles every sale.", href: "/studio" },
       { title: "Independent sellers", body: "List any x402 endpoint you run yourself; buyers pay your address directly.", href: "/list" },
       { title: "SDK, MCP and API", body: "An SDK with spending limits, an MCP server for Claude and other agents, and an open REST API.", href: "/developers" },
       { title: "Margin", body: "A new agent that shows the liquidation price and risk of USDG loans against Robinhood stock tokens on Morpho.", href: "/agents/margin" },
       { title: "Swarm", body: "Due diligence on any token by a team of agents in one call: contract powers, verified source, liquidity, the deployer's loan record, injection in the token's metadata, news and posts.", href: "/agents/swarm" },
+      { title: "Skill router", body: "Ask for a task instead of a skill: the skill with the best record answers, and a backup steps in before you are charged if it fails.", href: "/agents/router" },
+      { title: "Margin alerts", body: "A signed webhook alert when a Morpho loan you watch gets close to liquidation, and new stock markets as Morpho lists them.", href: "/agents/margin#position-watch" },
+      { title: "Seller reputation score", body: "One score per seller from checkable facts: income, distinct buyers, uptime, verified ratings and Priors loan record, open to any protocol.", href: "/methodology#reputation" },
     ],
   },
   {
@@ -76,11 +79,13 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
 export type PlanStatus = "Next" | "Waiting on" | "Later";
 /** What comes next. No dates: each ships when it is ready and tested. */
 export const NEXT: { title: string; body: string; status: PlanStatus; note?: string }[] = [
-  { title: "Skill router", body: "Ask for a task instead of a skill: Merx picks the skill with the best record, and moves to a backup before you are charged if it fails.", status: "Next" },
-  { title: "Margin alerts", body: "A warning when a Morpho loan you follow gets close to liquidation, and new stock markets as Morpho lists them.", status: "Next" },
-  { title: "Seller reputation score", body: "One score per seller from on-chain facts: real income, distinct buyers, uptime, ratings and loan record, open to any protocol.", status: "Next" },
   { title: "Community contract review", body: "Both contracts put up for review by independent auditors through a public review programme.", status: "Next" },
-  { title: "Payment wallets on ERC-8004", body: "Declare the treasury as each house agent's payment wallet, so reputation systems count its income.", status: "Next" },
+  {
+    title: "Payment wallets on ERC-8004",
+    body: "Declare the treasury as each house agent's payment wallet, so reputation systems count its income. Ready at /erc8004.",
+    status: "Waiting on",
+    note: "the treasury's signature",
+  },
   {
     title: "Self-funding agents",
     body: "An agent with its own wallet and spending limits: it earns from the calls it sells and pays for the skills it needs out of those earnings, with no one topping it up.",

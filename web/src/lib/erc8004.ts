@@ -8,7 +8,7 @@ import { SITE_URL } from "./site.ts";
 
 export const AGENT_REGISTRY = `eip155:4663:${ERC8004_IDENTITY_REGISTRY}`;
 
-/** The identity of each house agent in the ERC-8004 registry, by Merx agent id. Registered by the Merx relayer on 2026-11-30 (Margin and Swarm later the same day). */
+/** The identity of each house agent in the ERC-8004 registry, by Merx agent id. Registered by the Merx relayer on 2026-11-30 (Margin and Swarm later the same day, Router on 2026-12-01). */
 export const ERC8004_AGENT_IDS: Record<string, number> = {
   warden: 26676,
   pulse: 26677,
@@ -21,6 +21,7 @@ export const ERC8004_AGENT_IDS: Record<string, number> = {
   herald: 26684,
   margin: 26689,
   swarm: 26703,
+  router: 26732,
 };
 
 export const registrationUrl = (agentId: string) => `${SITE_URL}/agents/${agentId}/registration.json`;

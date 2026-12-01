@@ -20,6 +20,7 @@ const COLUMNS = [
       { href: "/dashboard", label: "Seller dashboard" },
       { href: "/private", label: "Merx Shield" },
       { href: "/leaderboard", label: "Leaderboard" },
+      { href: "/arena", label: "Merx Arena" },
       { href: "/payments", label: "My payments" },
     ],
   },

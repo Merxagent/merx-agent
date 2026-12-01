@@ -176,6 +176,7 @@ ${NOTICE}
 - [Developers](${SITE_URL}/developers)
 - [Trust center](${SITE_URL}/security)
 - [How we report data](${SITE_URL}/methodology)
+- [Merx Arena](${SITE_URL}/arena): skills ranked by measured accuracy on public benchmarks, every case published
 - [Merx Studio](${SITE_URL}/studio): build an agent without code and sell it per call
 - [Terms of use](${SITE_URL}/terms)
 ${X_URL ? `- [Merx Agent on X](${X_URL})\n` : ""}${TOKEN_LINE}

@@ -1,3 +1,4 @@
-# Merx Agent: uptime samples and listing re-checks every 10 minutes, and a data backup every day at 03:17 UTC.
+# Merx Agent: uptime samples and listing re-checks every 10 minutes, a data backup every day at 03:17 UTC, and Merx Arena every Monday at 04:41 UTC.
 */10 * * * * root /opt/agent-market/cron-health.sh >> /var/log/agent-market-cron.log 2>&1
 17 3 * * * root /opt/agent-market/backup-data.sh >> /var/log/agent-market-backup.log 2>&1
+41 4 * * 1 root /opt/agent-market/cron-arena.sh >> /var/log/agent-market-arena.log 2>&1

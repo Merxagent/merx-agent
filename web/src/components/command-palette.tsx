@@ -14,6 +14,7 @@ const PAGES: Item[] = [
   { href: "/payments", title: "My payments", subtitle: "Calls you paid for, with transactions", group: "Pages" },
   { href: "/dashboard", title: "Seller dashboard", subtitle: "Earnings, buyers and sales for a pay-to wallet", group: "Pages" },
   { href: "/leaderboard", title: "Leaderboard", subtitle: "Skills and sellers ranked by paying buyers", group: "Pages" },
+  { href: "/arena", title: "Merx Arena", subtitle: "Skills ranked by measured accuracy on public benchmarks", group: "Pages" },
   { href: "/recipes", title: "Recipes", subtitle: "Workflows that chain skills, with code and cost", group: "Pages" },
   { href: "/network", title: "Network", subtitle: "Agents, payment rails and chain status", group: "Pages" },
   { href: "/status", title: "Status", subtitle: "Live checks of the payment path and the chain", group: "Pages" },

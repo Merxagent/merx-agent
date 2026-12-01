@@ -214,7 +214,12 @@ export default async function MethodologyPage() {
       <h2 className="mt-14 text-2xl font-semibold tracking-tight">Measured results</h2>
       <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-fg-muted">
         A fixed set of 50 injection cases (half attacks, half normal text that uses the same trigger words) and 40 market sentences, each written
-        with its expected answer before any run. The prompts were not tuned on it. Both sides answer every case; nothing is left out.
+        with its expected answer before any run. The prompts were not tuned on it. Both sides answer every case; nothing is left out. It runs every
+        week in{" "}
+        <a href="/arena" className="text-fg underline underline-offset-2">
+          Merx Arena
+        </a>
+        , with secret and personal-data sets alongside.
       </p>
       {report ? <Results report={report} /> : <p className="mt-4 text-[14px] text-fg-muted">The first run has not been published yet.</p>}
 

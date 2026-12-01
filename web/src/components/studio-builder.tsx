@@ -110,6 +110,9 @@ export function StudioBuilder({
   const [test, setTest] = useState<Record<string, string>>(initial ? {} : TEMPLATES[0].test);
   const [run, setRun] = useState<RunResponse | null>(null);
   const [running, setRunning] = useState(false);
+  const [sentence, setSentence] = useState("");
+  const [composing, setComposing] = useState(false);
+  const [composed, setComposed] = useState<{ note?: string; error?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -171,6 +174,30 @@ export function StudioBuilder({
     setSavedId(undefined);
   };
 
+  async function compose(e: React.FormEvent) {
+    e.preventDefault();
+    if (composing) return;
+    setComposing(true);
+    setComposed(null);
+    setError(null);
+    try {
+      const res = await fetch("/api/studio/compose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sentence }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) setComposed({ error: body.detail ?? "The agent could not be built. Try again in a moment." });
+      else {
+        setDraft(body.draft);
+        setTest(body.test);
+        setRun(null);
+        setSavedId(undefined);
+        setComposed({ note: `${body.explanation} Skills cost ${fmt(body.skillsCost)} USDG a call; the price is set to ${body.draft.price}. Test it, change anything, then save.` });
+      }
+    } catch {
+      setComposed({ error: "Could not reach the server. Check your connection and try again." });
+    } finally {
+      setComposing(false);
+    }
+  }
+
   async function runTest() {
     setRunning(true);
     setError(null);
@@ -211,6 +238,27 @@ export function StudioBuilder({
   const visibleSkills = skills.filter((s) => !query || `${s.key} ${s.name} ${s.summary}`.toLowerCase().includes(query.toLowerCase()));
 
   return (
+    <div>
+    <form onSubmit={compose} className="mb-6 border border-line bg-canvas p-4">
+      <label htmlFor="studio-sentence" className={label}>
+        Describe the agent in one sentence
+      </label>
+      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <input
+          id="studio-sentence"
+          value={sentence}
+          onChange={(e) => setSentence(e.target.value)}
+          maxLength={300}
+          placeholder="Check a token for red flags and get this week's news about it"
+          className={`${field} sm:flex-1`}
+        />
+        <button type="submit" disabled={composing || sentence.trim().length < 8} className="h-9.5 shrink-0 bg-signal px-4 text-[13px] font-medium text-canvas disabled:opacity-50">
+          {composing ? "Building…" : "Build it"}
+        </button>
+      </div>
+      {composed?.note && <p className="mt-2 text-[12px] leading-relaxed text-fg-muted">{composed.note}</p>}
+      {composed?.error && <p className="mt-2 text-[12px] text-danger">{composed.error}</p>}
+    </form>
     <div className="grid gap-px border border-line bg-line lg:grid-cols-[260px_minmax(0,1fr)_380px]">
       {/* Palette */}
       <aside className="flex min-w-0 flex-col bg-canvas">
@@ -468,6 +516,7 @@ export function StudioBuilder({
           )}
         </div>
       </aside>
+    </div>
     </div>
   );
 }

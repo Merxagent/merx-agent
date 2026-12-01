@@ -11,6 +11,9 @@ import type { SkillSpec, StudioAgent, StudioDraft } from "./studio.ts";
 export const STUDIO_RUNS_PER_DAY = 8;
 export const studioRunLimiter = new TrialLimiter(STUDIO_RUNS_PER_DAY, 400);
 export const studioSaveLimiter = new TrialLimiter(10, 300);
+/** Agents built from a sentence per visitor per day; each one asks an AI model. */
+export const STUDIO_COMPOSE_PER_DAY = 6;
+export const studioComposeLimiter = new TrialLimiter(STUDIO_COMPOSE_PER_DAY, 300);
 
 /** Every live skill in the market, as Studio sees it: price, input fields and output fields. */
 export const STUDIO_SKILLS: Record<string, SkillSpec> = Object.fromEntries(

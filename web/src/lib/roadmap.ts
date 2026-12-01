@@ -17,6 +17,7 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
     items: [
       { title: `${agents.length} house agents, ${listedSkills.length} paid skills`, body: "Security, wallet and token reads, transactions, packages, prices, news, X, loans, loan alerts and token due diligence, each paid per call in USDG over x402.", href: "/marketplace" },
       { title: "Merx Studio", body: "Build an agent from skills without code, test it for free and sell it; Merx hosts it and settles every sale.", href: "/studio" },
+      { title: "An agent from one sentence", body: "Describe what you want and Studio assembles the agent from existing skills, priced from what they cost, ready to test, edit and sell.", href: "/studio" },
       { title: "Independent sellers", body: "List any x402 endpoint you run yourself; buyers pay your address directly.", href: "/list" },
       { title: "SDK, MCP and API", body: "An SDK with spending limits, an MCP server for Claude and other agents, and an open REST API.", href: "/developers" },
       { title: "Margin", body: "A new agent that shows the liquidation price and risk of USDG loans against Robinhood stock tokens on Morpho.", href: "/agents/margin" },
@@ -95,11 +96,6 @@ export const NEXT: { title: string; body: string; status: PlanStatus; note?: str
   {
     title: "Merx Arena",
     body: "Skills run against public benchmarks on a schedule and ranked by measured accuracy, so buyers choose on results instead of claims.",
-    status: "Next",
-  },
-  {
-    title: "An agent from one sentence",
-    body: "Describe what you want (“watch new tokens and warn me about risky ones”) and Studio assembles the agent from existing skills for you to test and sell.",
     status: "Next",
   },
   { title: "Token allocation published", body: "Allocation and team vesting on the token page.", status: "Waiting on", note: "the team's final figures" },

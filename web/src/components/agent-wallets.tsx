@@ -31,7 +31,7 @@ const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 export function AgentWallets() {
   const config = useConfig();
-  const { address } = useAccount();
+  const { address, connector } = useAccount();
   const { openConnectModal } = useConnectModal();
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,6 +62,20 @@ export function AgentWallets() {
   }, []);
 
   const isTreasury = !!address && !!state?.treasury && getAddress(address) === getAddress(state.treasury);
+
+  /** Asks the wallet to choose which accounts this site may use, so the treasury can be picked (MetaMask and most others). */
+  async function switchAccount() {
+    setError(null);
+    try {
+      const provider = (await connector?.getProvider()) as { request(args: { method: string; params?: unknown[] }): Promise<unknown> } | undefined;
+      if (!provider?.request) throw new Error("no provider");
+      await provider.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+    } catch (e) {
+      const message = (e as Error).message ?? "";
+      if (message.includes("User rejected")) return;
+      setError("This wallet cannot switch accounts from here. Disconnect it (top right), then connect again and choose the treasury account.");
+    }
+  }
   const pending = state?.agents.filter((a) => !a.isTreasury) ?? [];
 
   async function declareAll() {
@@ -136,9 +150,14 @@ export function AgentWallets() {
             Connect the treasury wallet
           </button>
         ) : !isTreasury ? (
-          <p className="text-[13px] text-fg-muted">
-            Only the treasury ({state.treasury ? short(state.treasury) : "not configured"}) can declare itself. The connected wallet is {short(address)}.
-          </p>
+          <div>
+            <p className="text-[13px] text-fg-muted">
+              Only the treasury ({state.treasury ? short(state.treasury) : "not configured"}) can declare itself. The connected wallet is {short(address)}.
+            </p>
+            <button type="button" onClick={switchAccount} className="mt-3 h-9 border border-line px-3 text-[13px] text-fg hover:border-fg-subtle">
+              Switch to another wallet
+            </button>
+          </div>
         ) : (
           <button type="button" onClick={declareAll} disabled={!!busy} className="h-9 border border-line px-3 text-[13px] text-fg hover:border-fg-subtle disabled:opacity-60">
             {busy ? `Signing for ${state.agents.find((a) => a.agent === busy)?.name ?? busy}…` : `Declare the treasury for ${pending.length} agent${pending.length === 1 ? "" : "s"}`}

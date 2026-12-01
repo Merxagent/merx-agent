@@ -1,0 +1,53 @@
+name: Contract review
+description: Publish a review of MerxSplitter or MerxRegistry (notes, questions or a sign-off). Report vulnerabilities privately instead.
+title: "Contract review: "
+labels: ["contract-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reviewing Merx Agent's contracts. The scope, invariants and what was already checked are in [contracts/REVIEW.md](https://github.com/Merxagent/merx-agent/blob/main/contracts/REVIEW.md).
+
+        **Found a vulnerability? Do not post it here.** Report it privately at https://github.com/Merxagent/merx-agent/security/advisories/new.
+  - type: checkboxes
+    id: contracts
+    attributes:
+      label: What you reviewed
+      options:
+        - label: MerxSplitter (0xa9366ad719019da051915a0aa5cf0009752b4380)
+        - label: MerxRegistry (0x55e427431bb0c64aaa9dcff9f96debae96a2bfb8)
+    validations:
+      required: true
+  - type: input
+    id: commit
+    attributes:
+      label: Commit or source you reviewed
+      description: A commit of this repository, or "the verified source on Sourcify".
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: How you reviewed it
+      description: Manual review, tools, fuzzing, time spent.
+    validations:
+      required: true
+  - type: textarea
+    id: findings
+    attributes:
+      label: Findings and notes
+      description: Anything that is not a vulnerability. "No issues found" is a useful answer.
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: How to credit you
+      description: A name and link for the reviewers list, or "anonymous".
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: This issue contains no exploitable vulnerability; any vulnerability was reported privately.
+          required: true

@@ -4,13 +4,15 @@ Merx Agent moves real money: buyers sign USDG payments on Robinhood Chain, and a
 
 ## Reporting a vulnerability
 
-Report privately through GitHub: open the **Security** tab of this repository and choose **Report a vulnerability**, or go straight to https://github.com/Merxagent/merx-agent/security/advisories/new. Please do not open a public issue, post on X, or test against other people's funds.
+Report privately through GitHub: open the **Security** tab of this repository and choose **Report a vulnerability**, or go straight to <https://github.com/Merxagent/merx-agent/security/advisories/new>. Please do not open a public issue, post on X, or test against other people's funds.
 
-Every address that touches a payment, what it does and who controls it is listed in the trust center at https://merxagent.com/security.
+Every address that touches a payment, what it does and who controls it is listed in the trust center at <https://merxagent.com/security>.
 
 Include what you found, how to reproduce it, and what an attacker could do with it. A short proof of concept helps.
 
 We reply within three working days, keep you updated until the issue is fixed, and credit you in the advisory unless you prefer not to be named. There is no paid bug bounty yet.
+
+Reviewing the contracts? The scope, trust assumptions and invariants are in [contracts/REVIEW.md](contracts/REVIEW.md).
 
 ## In scope
 

@@ -259,6 +259,15 @@ export default function SecurityPage() {
             <a href={`${GITHUB_URL}/blob/main/contracts/SECURITY-REVIEW.md`} target="_blank" rel="noopener noreferrer" className="text-fg underline underline-offset-2 hover:text-signal">
               Read the review and the raw reports
             </a>
+            . Foundry fuzz and invariant tests check every rule on every push.
+          </p>
+          <p id="review" className="mt-3 scroll-mt-24 text-sm leading-relaxed text-fg-muted">
+            <span className="text-fg">Community review is open.</span> Independent auditors and researchers can review both contracts against a published
+            brief: scope, trust assumptions, the invariants they must keep, and what was already checked. Reviewers are credited here. No independent
+            review has been published yet.{" "}
+            <a href={`${GITHUB_URL}/blob/main/contracts/REVIEW.md`} target="_blank" rel="noopener noreferrer" className="text-fg underline underline-offset-2 hover:text-signal">
+              Read the review brief
+            </a>
             .
           </p>
         </section>

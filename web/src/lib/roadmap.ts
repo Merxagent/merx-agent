@@ -55,6 +55,8 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
     area: "Trust",
     items: [
       { title: "Automated security review", body: "Both contracts analysed with Slither, Semgrep and Mythril; no exploitable issue found. Raw reports included.", href: `${GITHUB_URL}/blob/main/contracts/SECURITY-REVIEW.md` },
+      { title: "Community contract review", body: "Both contracts open to independent reviewers against a published brief: scope, trust assumptions and the invariants they must keep. Reviewers are credited.", href: "/security#review" },
+      { title: "Fuzz and invariant tests", body: "Every contract rule and every input path checked with thousands of random cases on each push; the contract tests also run much longer each week.", href: `${GITHUB_URL}/tree/main/contracts/test` },
       { title: "SonarCloud: A ratings, 0 open issues", body: "The whole codebase is scanned on every push.", href: "https://sonarcloud.io/summary/overall?id=Merxagent_merx-agent&branch=main" },
       { title: "ERC-8004 identities", body: "Every house agent is a registered identity on Robinhood Chain, pointing to its paid endpoints.", href: "/.well-known/agent-registration.json" },
       { title: "Seller income API", body: "What buyers paid any seller, checkable on chain, for credit protocols and other agents.", href: "/docs/payments#income" },
@@ -79,7 +81,6 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
 export type PlanStatus = "Next" | "Waiting on" | "Later";
 /** What comes next. No dates: each ships when it is ready and tested. */
 export const NEXT: { title: string; body: string; status: PlanStatus; note?: string }[] = [
-  { title: "Community contract review", body: "Both contracts put up for review by independent auditors through a public review programme.", status: "Next" },
   {
     title: "Payment wallets on ERC-8004",
     body: "Declare the treasury as each house agent's payment wallet, so reputation systems count its income. Ready at /erc8004.",

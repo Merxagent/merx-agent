@@ -32,6 +32,10 @@ Splits each payment for an agent Merx hosts, in one transaction: the buyer signs
 
 Both contracts were analyzed with Slither, Semgrep and Mythril, with every finding reviewed by hand: no exploitable issue, one low-severity finding acknowledged. See [SECURITY-REVIEW.md](SECURITY-REVIEW.md) and the raw output in [reports/](reports).
 
+## Community review
+
+Both contracts are open for review by independent auditors and researchers. The brief, with scope, trust assumptions, invariants and how to report, is [REVIEW.md](REVIEW.md).
+
 ## Fuzz and invariant tests
 
 [test/](test) runs both contracts with [Foundry](https://getfoundry.sh) against a USDG stand-in that checks real EIP-3009 signatures (domain "Global Dollar", version "1"):

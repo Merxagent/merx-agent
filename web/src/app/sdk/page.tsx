@@ -37,9 +37,11 @@ function SinceBadge({ version }: { version: string }) {
   );
 }
 
-function FeatureCard({ feature, badge }: { feature: SdkFeature; badge: boolean }) {
+// Each card draws its own right and bottom edge, and the grid its top and left, so a short last row leaves blank
+// space instead of a filled block.
+function FeatureCard({ feature, badge, edge = "border-line" }: { feature: SdkFeature; badge: boolean; edge?: string }) {
   return (
-    <div className="flex flex-col bg-canvas p-5">
+    <div className={`flex flex-col border-r border-b bg-canvas p-5 ${edge}`}>
       <div className="flex items-start justify-between gap-3">
         <Link href={feature.href} className="font-display text-[16px] font-semibold tracking-[-0.01em] text-fg hover:text-signal">
           {feature.title}
@@ -100,9 +102,9 @@ export default function SdkPage() {
             </a>{" "}
             is in the changelog below.
           </p>
-          <div className="mt-6 grid gap-px border border-signal/30 bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-6 grid border-t border-l border-signal/30 sm:grid-cols-2 lg:grid-cols-3">
             {fresh.features.map((f) => (
-              <FeatureCard key={f.title} feature={f} badge={false} />
+              <FeatureCard key={f.title} feature={f} badge={false} edge="border-signal/30" />
             ))}
           </div>
         </section>
@@ -135,7 +137,7 @@ export default function SdkPage() {
             <div key={group}>
               <h3 className="font-display text-[18px] font-semibold tracking-[-0.01em] text-fg">{group}</h3>
               <p className="mt-1 text-[13px] text-fg-subtle">{intro}</p>
-              <div className="mt-3 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-3 grid border-t border-l border-line sm:grid-cols-2 lg:grid-cols-3">
                 {SDK_FEATURES.filter((f) => f.group === group).map((f) => (
                   <FeatureCard key={f.title} feature={f} badge />
                 ))}

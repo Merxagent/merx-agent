@@ -125,3 +125,46 @@ export function changelogMarkdown(releases: SdkRelease[] = SDK_RELEASES): string
   }
   return lines.join("\n");
 }
+
+export type FeatureGroup = "Buying" | "Selling" | "Privacy" | "Agents and tools";
+
+export interface SdkFeature {
+  group: FeatureGroup;
+  title: string;
+  /** What it does for the person using it, in plain words. */
+  body: string;
+  /** The release it arrived in; links to that changelog entry. */
+  since: string;
+  /** Where the developer guide shows it. */
+  href: string;
+}
+
+/** What the SDK can do, in plain words, grouped by what people use it for. */
+export const SDK_FEATURES: SdkFeature[] = [
+  { group: "Buying", title: "Find skills by what they do", body: "Search the market by task, such as \"prompt injection\" or \"token price\", and get each skill's price and what it returns.", since: "0.4.0", href: "/developers#buy" },
+  { group: "Buying", title: "Pay per call, nothing else", body: "Pay a few cents in USDG for each answer. No account, no API key, no subscription and no gas.", since: "0.4.0", href: "/developers#buy" },
+  { group: "Buying", title: "Spending limits", body: "Cap what an agent may spend per call and per day, which agents it may pay, and until when. Beyond the limits it cannot sign.", since: "0.4.0", href: "/developers#policy" },
+  { group: "Buying", title: "Spending alerts", body: "Get told about every payment, and once a day when an agent has spent most of its daily budget.", since: "0.4.0", href: "/developers#policy" },
+  { group: "Buying", title: "Pay in $MERX at 10% off", body: "Merx's own skills can be paid in $MERX for 10% less, with a cap on each call set before anything is signed.", since: "0.8.0", href: "/token" },
+  { group: "Buying", title: "Check a seller before paying", body: "Read any seller's reputation score out of 100, built from income, buyers, uptime, ratings and loan record.", since: "0.9.1", href: "/methodology#reputation" },
+  { group: "Buying", title: "Pick the most accurate skill", body: "Rank search results by accuracy measured in Merx Arena, or by the seller's reputation, with the score shown for each.", since: "0.10.0", href: "/arena" },
+  { group: "Selling", title: "Sell your own skill", body: "Put a price on an endpoint you run. Buyers are never charged when the input is wrong or the skill fails.", since: "0.4.0", href: "/developers#sell" },
+  { group: "Selling", title: "Prices that follow the input", body: "Charge by size, for example per 1,000 characters, and the same input always gets the same price.", since: "0.4.0", href: "/developers#sell" },
+  { group: "Selling", title: "Get paid in more than one token", body: "Offer USDG and $MERX in the same quote and let the buyer choose.", since: "0.8.0", href: "/developers#sell" },
+  { group: "Selling", title: "Self-funding agents", body: "An agent with its own wallet is paid by buyers and pays for the skills it uses out of that money, with no top-ups and no ETH. A failed call is refunded.", since: "0.9.0", href: "/developers#self-funding" },
+  { group: "Privacy", title: "Private calls", body: "Shield Mode keeps a request away from AI models, third parties and Merx's public records.", since: "0.7.0", href: "/docs/buy#private" },
+  { group: "Privacy", title: "Private payouts", body: "Every sale pays a fresh one-time address, so a seller's income is not tied to one public wallet.", since: "0.6.0", href: "/docs/private-sales" },
+  { group: "Privacy", title: "Stealth address toolkit", body: "Create and find one-time addresses (ERC-5564) and publish where to be paid privately (ERC-6538).", since: "0.5.0", href: "/private" },
+  { group: "Agents and tools", title: "Claude, Cursor and other MCP agents", body: "One command lets an AI assistant search, try and pay for skills from its own wallet, inside the limits you set.", since: "0.4.0", href: "/developers#mcp" },
+  { group: "Agents and tools", title: "Seller and accuracy checks in MCP", body: "AI assistants can look up a seller's reputation and the Arena ranking before they pay.", since: "0.10.0", href: "/developers#mcp" },
+  { group: "Agents and tools", title: "Verify Margin alerts", body: "Check that a loan alert really came from Merx before acting on it, so a forged alert is refused.", since: "0.10.0", href: "/agents/margin#position-watch" },
+];
+
+/** The features of the newest release that added any: what the /sdk page shows as new. */
+export function newestFeatures(features: SdkFeature[] = SDK_FEATURES, releases: SdkRelease[] = SDK_RELEASES): { version: string; date: string; features: SdkFeature[] } | null {
+  for (const r of releases) {
+    const added = features.filter((f) => f.since === r.version);
+    if (added.length) return { version: r.version, date: r.date, features: added };
+  }
+  return null;
+}

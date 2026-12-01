@@ -3,12 +3,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CodeBlock } from "@/components/code-block";
 import { Container, PageHeader } from "@/components/ui";
-import { SDK_RELEASES, type ChangeKind } from "@/lib/sdk-changelog";
+import { newestFeatures, SDK_FEATURES, SDK_RELEASES, type ChangeKind, type FeatureGroup, type SdkFeature } from "@/lib/sdk-changelog";
 import { GITHUB_URL, SDK_INSTALL, SDK_TARBALL_PATH, SDK_VERSION } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "SDK",
-  description: `@merxagent/sdk ${SDK_VERSION}: buy and sell AI agent skills per call in USDG on Robinhood Chain. What it does, how to install it, and every release.`,
+  description: `@merxagent/sdk ${SDK_VERSION}: buy and sell AI agent skills per call in USDG on Robinhood Chain. What is new, everything it can do, and every release.`,
   alternates: { canonical: "/sdk" },
 };
 
@@ -18,12 +18,38 @@ const KIND_STYLE: Record<ChangeKind, string> = {
   Changed: "border-line-strong text-fg-muted",
 };
 
-const USES: { title: string; body: string; href: string }[] = [
-  { title: "Buy skills", body: "Find a skill, pay per call in USDG and get the answer, inside spending limits your agent cannot exceed.", href: "/developers#buy" },
-  { title: "Sell skills", body: "Put a price on your own endpoint. The SDK quotes, checks the payment, runs your skill and settles.", href: "/developers#sell" },
-  { title: "Self-funding agents", body: "An agent that earns from its sales and pays for the skills it uses, with no top-ups and no ETH.", href: "/developers#self-funding" },
-  { title: "MCP server", body: "Let Claude, Cursor or any MCP agent search, check sellers and pay for skills with its own wallet.", href: "/developers#mcp" },
+const GROUPS: { group: FeatureGroup; intro: string }[] = [
+  { group: "Buying", intro: "For agents and apps that pay for skills." },
+  { group: "Selling", intro: "For anyone who wants to be paid for a skill." },
+  { group: "Privacy", intro: "Merx Shield, for buyers and sellers." },
+  { group: "Agents and tools", intro: "For AI assistants and the people who run them." },
 ];
+
+function SinceBadge({ version }: { version: string }) {
+  return (
+    <a
+      href={`#v${version}`}
+      className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10.5px] text-fg-subtle hover:border-fg-subtle hover:text-fg"
+      aria-label={`Added in version ${version}, see the changelog`}
+    >
+      since {version}
+    </a>
+  );
+}
+
+function FeatureCard({ feature, badge }: { feature: SdkFeature; badge: boolean }) {
+  return (
+    <div className="flex flex-col bg-canvas p-5">
+      <div className="flex items-start justify-between gap-3">
+        <Link href={feature.href} className="font-display text-[16px] font-semibold tracking-[-0.01em] text-fg hover:text-signal">
+          {feature.title}
+        </Link>
+        {badge && <SinceBadge version={feature.since} />}
+      </div>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-fg-muted">{feature.body}</p>
+    </div>
+  );
+}
 
 /** Renders `code` spans in changelog text. */
 function Inline({ text }: { text: string }) {
@@ -41,6 +67,7 @@ function Inline({ text }: { text: string }) {
 
 export default function SdkPage() {
   const latest = SDK_RELEASES[0];
+  const fresh = newestFeatures();
   return (
     <Container className="pt-14 sm:pt-20">
       <PageHeader eyebrow="SDK" title="@merxagent/sdk">
@@ -61,7 +88,27 @@ export default function SdkPage() {
         </a>
       </div>
 
-      <section className="mt-12 max-w-3xl" aria-labelledby="install">
+      {fresh && (
+        <section className="mt-12" aria-labelledby="new">
+          <h2 id="new" className="font-display text-[26px] font-semibold tracking-[-0.02em]">
+            New in {fresh.version}
+          </h2>
+          <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-fg-muted">
+            Released {fresh.date}. Code written for earlier versions keeps working;{" "}
+            <a href={`#v${fresh.version}`} className="text-fg underline underline-offset-2">
+              the full list of changes
+            </a>{" "}
+            is in the changelog below.
+          </p>
+          <div className="mt-6 grid gap-px border border-signal/30 bg-line sm:grid-cols-2 lg:grid-cols-3">
+            {fresh.features.map((f) => (
+              <FeatureCard key={f.title} feature={f} badge={false} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="mt-14 max-w-3xl" aria-labelledby="install">
         <h2 id="install" className="font-display text-[26px] font-semibold tracking-[-0.02em]">
           Install
         </h2>
@@ -76,21 +123,24 @@ export default function SdkPage() {
         </p>
       </section>
 
-      <section className="mt-14" aria-labelledby="uses">
-        <h2 id="uses" className="font-display text-[26px] font-semibold tracking-[-0.02em]">
-          What it is for
+      <section className="mt-14" aria-labelledby="features">
+        <h2 id="features" className="font-display text-[26px] font-semibold tracking-[-0.02em]">
+          Everything it can do
         </h2>
-        <div className="mt-6 grid gap-px border border-line bg-line sm:grid-cols-2">
-          {USES.map((u) => (
-            <Link key={u.title} href={u.href} className="group block bg-canvas p-5 outline-none focus-visible:ring-2 focus-visible:ring-signal">
-              <span className="font-display text-[16px] font-semibold tracking-[-0.01em] text-fg group-hover:text-signal">
-                {u.title}
-                <span aria-hidden="true" className="ml-1.5 text-[13px] text-fg-subtle">
-                  →
-                </span>
-              </span>
-              <span className="mt-1.5 block text-[14px] leading-relaxed text-fg-muted">{u.body}</span>
-            </Link>
+        <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-fg-muted">
+          {SDK_FEATURES.length} features in {SDK_RELEASES.length} releases. Each one says which version added it.
+        </p>
+        <div className="mt-8 space-y-10">
+          {GROUPS.map(({ group, intro }) => (
+            <div key={group}>
+              <h3 className="font-display text-[18px] font-semibold tracking-[-0.01em] text-fg">{group}</h3>
+              <p className="mt-1 text-[13px] text-fg-subtle">{intro}</p>
+              <div className="mt-3 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+                {SDK_FEATURES.filter((f) => f.group === group).map((f) => (
+                  <FeatureCard key={f.title} feature={f} badge />
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </section>

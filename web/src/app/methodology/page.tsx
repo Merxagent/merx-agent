@@ -4,6 +4,7 @@ import { aiConfig, modelLabel } from "@/lib/live/ai";
 import { grokConfig } from "@/lib/live/grok";
 import { readEvalReport } from "@/lib/eval-report";
 import type { EvalReport, Score } from "@/lib/live/eval";
+import { DEFAULT_CAP, FULL_BUYERS, FULL_INCOME_USDG, MAX, RATING_PRIOR, UPTIME_FLOOR } from "@/lib/reputation";
 
 export const metadata: Metadata = {
   title: "How we report data",
@@ -22,6 +23,31 @@ const SOURCES: { item: string; source: string }[] = [
   { item: "Loan records on listings and in Tally (\"Credit record\")", source: "Priors' public check API (priors.trade), which reads its lending pools on Robinhood Chain; cached for five minutes, numbers only. Never looked up for private listings" },
   { item: "Swarm token reports", source: "The chain (contract, deployer), Sourcify (verified source), DexScreener (pools and liquidity), Priors (the deployer's loan record), crypto news feeds and Bluesky. Only headlines that name the token and posts with its cashtag are counted; in Shield Mode news and posts are not searched" },
   { item: "Seller income (/api/v1/income)", source: "Merx's record of verified public sales, the same sales MerxRegistry records on chain" },
+];
+
+// The parts of the seller reputation score. Kept in step with src/lib/reputation.ts.
+const REPUTATION_PARTS: { part: string; points: string; how: string }[] = [
+  {
+    part: "Income",
+    points: `0–${MAX.income}`,
+    how: `USDG buyers paid the seller in the last 90 days, on a log scale: full at ${FULL_INCOME_USDG} USDG. Payments from the seller's own address and Merx's test wallets do not count. When one buyer paid over half of all income, income counts for less (half at 100%).`,
+  },
+  { part: "Distinct buyers", points: `0–${MAX.buyers}`, how: `Different wallets that paid in the last 90 days, on a log scale: full at ${FULL_BUYERS}.` },
+  {
+    part: "Uptime",
+    points: `0–${MAX.uptime}`,
+    how: `Share of the scheduled checks (every 10 minutes) in the last 30 days that got a valid quote from the seller's endpoints: nothing at ${UPTIME_FLOOR}% or less, full at 100%.`,
+  },
+  {
+    part: "Verified ratings",
+    points: `0–${MAX.ratings}`,
+    how: `Ratings from buyers whose payment was checked on chain, averaged with ${RATING_PRIOR.weight} neutral ratings of ${RATING_PRIOR.score} so a few cannot swing it.`,
+  },
+  {
+    part: "Loan record",
+    points: `0–${MAX.loans}`,
+    how: `The seller's agents on Priors: ${MAX.loans} for loans repaid, 5 while borrowing with none repaid yet, 0 for no record. A default caps the whole score at ${DEFAULT_CAP}.`,
+  },
 ];
 
 // How each hybrid skill splits the work between its rules and Claude. Kept in step with src/lib/live/brain.ts.
@@ -188,6 +214,37 @@ export default async function MethodologyPage() {
         with its expected answer before any run. The prompts were not tuned on it. Both sides answer every case; nothing is left out.
       </p>
       {report ? <Results report={report} /> : <p className="mt-4 text-[14px] text-fg-muted">The first run has not been published yet.</p>}
+
+      <h2 id="reputation" className="mt-14 scroll-mt-24 text-2xl font-semibold tracking-tight">
+        Seller reputation score
+      </h2>
+      <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-fg-muted">
+        One score out of 100 per seller, from facts anyone can check, at{" "}
+        <code className="font-mono text-[13px] text-fg">/api/v1/reputation?address=0x…</code>. It only counts what has been shown: a part without
+        data scores zero and says so. Every answer lists each part&apos;s points, maximum and the value it came from, so anyone can recompute it.
+      </p>
+      <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-surface shadow-card">
+        <table className="w-full min-w-170 border-collapse text-sm">
+          <thead>
+            <tr className="border-b border-line">
+              {["Part", "Points", "How"].map((h) => (
+                <th key={h} className="px-4 py-3 text-left font-normal">
+                  <span className="eyebrow">{h}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {REPUTATION_PARTS.map((p) => (
+              <tr key={p.part} className="border-b border-line align-top last:border-b-0">
+                <td className="px-4 py-3 text-fg">{p.part}</td>
+                <td className="px-4 py-3 font-mono text-[12px] text-fg-muted">{p.points}</td>
+                <td className="px-4 py-3 text-fg-muted">{p.how}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <h2 className="mt-14 text-2xl font-semibold tracking-tight">Rules we hold ourselves to</h2>
       <ul className="mt-5 max-w-3xl list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-fg-muted marker:text-fg-subtle">

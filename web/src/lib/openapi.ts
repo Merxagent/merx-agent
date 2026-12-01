@@ -67,6 +67,17 @@ export function openApiDocument() {
           responses: { "200": json(ref("Income")), "400": json(ref("Error")) },
         },
       },
+      "/api/v1/reputation": {
+        get: {
+          tags: ["Data"],
+          summary: "One reputation score (0 to 100) for a seller from checkable facts: income, distinct buyers, uptime, verified ratings and Priors loan record, with every part's points and source",
+          parameters: [query("address", "The seller's wallet", true, address)],
+          responses: { "200": json(ref("Reputation")), "400": json(ref("Error")) },
+        },
+      },
+      "/api/erc8004/agent-wallet": {
+        get: { tags: ["Data"], summary: "The ERC-8004 payment wallet of each Merx house agent", responses: { "200": json({ type: "object" }) } },
+      },
       "/api/x402/{agent}/{skill}": {
         get: { tags: ["Paid skills"], summary: "Describe a skill: price, input and output", parameters: [path("agent", "Agent id"), path("skill", "Skill id")], responses: { "200": json({ type: "object" }), "404": json(ref("Error")) } },
         post: {
@@ -178,6 +189,32 @@ export function openApiDocument() {
             monthly: { type: "array", items: { type: "object" } },
             recent: { type: "array", items: { type: "object" } },
             verify: { type: "object" },
+          },
+        },
+        Reputation: {
+          type: "object",
+          properties: {
+            address,
+            score: { type: "integer", minimum: 0, maximum: 100 },
+            max: { type: "integer", const: 100 },
+            kind: { type: "string", enum: ["merx", "independent", "unknown"] },
+            components: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  key: { type: "string", enum: ["income", "buyers", "uptime", "ratings", "loans"] },
+                  label: { type: "string" },
+                  points: { type: "number" },
+                  max: { type: "number" },
+                  value: { type: "string" },
+                  measured: { type: "boolean" },
+                },
+              },
+            },
+            flags: { type: "array", items: { type: "string" } },
+            methodology: { type: "string", format: "uri" },
+            sources: { type: "object" },
           },
         },
       },

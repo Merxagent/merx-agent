@@ -10,6 +10,10 @@ import { explorerAddressUrl } from "@/lib/chain";
 import { shortHex } from "@/lib/format";
 import { findListing, HIDE_AFTER_FAILURES } from "@/lib/listings";
 import { priorsCredit, type CreditRecord } from "@/lib/live/priors";
+import { liveStatus } from "@/lib/live/runtime";
+import { reputation } from "@/lib/reputation";
+import { sellerFacts } from "@/lib/reputation-data";
+import { testBuyers } from "@/lib/sales";
 import { SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
@@ -65,6 +69,11 @@ export default async function ListingPage(props: PageProps<"/listing/[id]">) {
   const isPrivate = l.endpoint.includes("/st:eth:");
   // Private listings are never looked up, so their owner's wallet is not sent anywhere.
   const credit = isPrivate ? undefined : await priorsCredit(l.payTo);
+  const score = isPrivate
+    ? null
+    : await sellerFacts(l.payTo, { payTo: liveStatus().payTo, testBuyers: testBuyers(), credit: async () => credit ?? null })
+        .then((f) => reputation(f, SITE_URL))
+        .catch(() => null);
   const snippet = `const { output, receipt } = await merx.fetchWithPayment(\n  "${l.endpoint}",\n  ${JSON.stringify(l.sampleInput, null, 2).replace(/\n/g, "\n  ")},\n);`;
 
   return (
@@ -131,6 +140,21 @@ export default async function ListingPage(props: PageProps<"/listing/[id]">) {
                 </dt>
                 <dd className="text-right">
                   <CreditLine credit={credit} />
+                </dd>
+              </div>
+            )}
+            {score && (
+              <div className="flex justify-between gap-4">
+                <dt className="text-fg-subtle">
+                  Seller reputation{" "}
+                  <a href="/methodology#reputation" className="text-[11px] hover:text-signal">
+                    (how)
+                  </a>
+                </dt>
+                <dd className="text-right">
+                  <a href={`/api/v1/reputation?address=${l.payTo}`} className="font-mono text-[13px] hover:text-signal" title={score.components.map((c) => `${c.label}: ${c.points}/${c.max} (${c.value})`).join("\n")}>
+                    {score.score} / 100 ↗
+                  </a>
                 </dd>
               </div>
             )}

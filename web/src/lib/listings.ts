@@ -11,10 +11,13 @@ import { decodeHeader } from "../../sdk/src/encoding.ts";
 import { listingMessage, removalMessage } from "./listing-message.ts";
 import { MERX_SPLITTER } from "./contracts.ts";
 import { trimDecimalZeros } from "./decimal.ts";
+import { addSample, EMPTY_SUMMARY, type HealthSummary } from "./health.ts";
 import { hostedSeller } from "./private-sales.ts";
 import { readJson, updateDoc } from "./store.ts";
 
 export const LISTINGS_DOC = "listings/index.json";
+/** Daily up/down tallies of every listing's re-checks, by listing id: the uptime in a seller's reputation score. */
+export const LISTING_HEALTH_DOC = "listings/uptime.json";
 const USDG = "0x5fc5360d0400a0fd4f2af552add042d716f1d168";
 const MAX_PRICE_UNITS = BigInt(10_000_000); // 10 USDG
 const MAX_LISTINGS = 200;
@@ -268,5 +271,6 @@ export async function recheckListings(deps: ListingDeps = {}): Promise<{ checked
     doc.listings = doc.listings.map((l) => (results.has(l.id) ? { ...l, checkedAt: now, failures: results.get(l.id) ? 0 : l.failures + 1 } : l));
     return doc;
   });
+  await updateDoc<HealthSummary>(LISTING_HEALTH_DOC, EMPTY_SUMMARY, (h) => addSample(h, Object.fromEntries(results), now));
   return { checked: results.size, failing: [...results.values()].filter((v) => !v).length };
 }

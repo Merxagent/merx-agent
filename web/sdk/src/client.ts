@@ -22,6 +22,41 @@ export interface CatalogSkill {
   network: string;
   input: Record<string, string>;
   output: Record<string, string>;
+  /** "merx" for Merx's own skills, "independent" for sellers who list their own endpoint. */
+  operator?: "merx" | "independent";
+  /** The seller's wallet, the address its reputation is read for. */
+  payTo?: string;
+  /** Paid use over the last 30 days, from settled payments and recorded checks. */
+  last30d?: { buyers: number; paidCalls: number; lastPaidCallAt: string | null; uptimePercent: number | null };
+  /** Set by find() with rankBy "accuracy": the skill's latest Merx Arena result, or null when it is not benchmarked. */
+  arena?: SkillAccuracy | null;
+  /** Set by find() with rankBy "reputation": the seller's score out of 100, or null when it could not be read. */
+  sellerScore?: number | null;
+}
+
+/** One skill's measured accuracy in the latest Merx Arena run. */
+export interface SkillAccuracy {
+  /** Share of cases answered correctly, 0 to 1, in the mode a buyer gets by default. */
+  accuracy: number;
+  correct: number;
+  cases: number;
+  /** When the run finished (ISO). */
+  at: string;
+}
+
+/** What /api/v1/arena returns: every benchmarked skill, scored on public cases. See merxagent.com/arena. */
+export interface ArenaReport {
+  at: string;
+  models: string[];
+  ranking: {
+    skill: string;
+    name: string;
+    task: string;
+    cases: number;
+    served: { mode: string; score: { correct: number; total: number } };
+    other?: { mode: string; score: { correct: number; total: number } };
+    notes: string[];
+  }[];
 }
 
 export class MerxError extends Error {
@@ -116,7 +151,16 @@ export interface FindOptions {
   liveOnly?: boolean;
   maxPrice?: string;
   category?: string;
+  /**
+   * How to order the matches. "relevance" (default): most query words matched, then cheapest. "accuracy": skills
+   * benchmarked in Merx Arena first, most accurate first, then the rest by relevance. "reputation": sellers with the
+   * highest reputation score first; a seller whose score could not be read comes last. Ties fall back to relevance.
+   */
+  rankBy?: "relevance" | "accuracy" | "reputation";
 }
+
+/** Reputation scores are read at most this often per seller. */
+const REPUTATION_TTL_MS = 5 * 60_000;
 
 /** Missing declared output fields mean the seller broke its contract; never pass that on silently. */
 export function missingOutputFields(output: unknown, schema: Record<string, string>): string[] {
@@ -186,21 +230,76 @@ export class Merx {
     return this.catalogCache;
   }
 
-  /** Finds skills by capability. Results are ranked by relevance, then by price (cheapest first). */
+  /**
+   * Finds skills by capability. By default results are ranked by relevance, then by price (cheapest first);
+   * `rankBy` can put the most accurate skills or the most reputable sellers first instead (see FindOptions).
+   */
   async find(query: string, options: FindOptions = {}): Promise<CatalogSkill[]> {
-    const { liveOnly = true, maxPrice, category } = options;
+    const { liveOnly = true, maxPrice, category, rankBy = "relevance" } = options;
+    if (rankBy !== "relevance" && rankBy !== "accuracy" && rankBy !== "reputation") throw new MerxError("invalid_rank", `rankBy must be relevance, accuracy or reputation, not ${String(rankBy)}`);
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const max = maxPrice !== undefined ? Number(maxPrice) : Infinity;
-    const scored = (await this.catalog())
+    const matches = (await this.catalog())
       .filter((s) => (!liveOnly || s.live) && (!category || s.category === category))
       .filter((s) => Number(s.price.amount) <= max)
       .map((s) => {
         const hay = `${s.id} ${s.name} ${s.summary} ${s.category}`.toLowerCase();
-        return { s, score: terms.reduce((n, t) => n + (hay.includes(t) ? 1 : 0), 0) };
+        return { s, relevance: terms.reduce((n, t) => n + (hay.includes(t) ? 1 : 0), 0), rank: -1 };
       })
-      .filter((x) => terms.length === 0 || x.score > 0)
-      .sort((a, b) => b.score - a.score || Number(a.s.price.amount) - Number(b.s.price.amount));
-    return scored.map((x) => x.s);
+      .filter((x) => terms.length === 0 || x.relevance > 0);
+
+    let annotate: (s: CatalogSkill) => CatalogSkill = (s) => s;
+    if (rankBy === "accuracy" && matches.length) {
+      const scores = accuracyBySkill(await this.arena());
+      for (const m of matches) m.rank = scores.get(m.s.id)?.accuracy ?? -1;
+      annotate = (s) => ({ ...s, arena: scores.get(s.id) ?? null });
+    } else if (rankBy === "reputation" && matches.length) {
+      const scores = await this.sellerScores(matches.map((m) => m.s.payTo));
+      const scoreOf = (s: CatalogSkill) => (s.payTo ? scores.get(s.payTo.toLowerCase()) : undefined);
+      for (const m of matches) m.rank = scoreOf(m.s) ?? -1;
+      annotate = (s) => ({ ...s, sellerScore: scoreOf(s) ?? null });
+    }
+    matches.sort((a, b) => b.rank - a.rank || b.relevance - a.relevance || Number(a.s.price.amount) - Number(b.s.price.amount));
+    return matches.map((m) => annotate(m.s));
+  }
+
+  /** The latest Merx Arena run: every benchmarked skill with its measured accuracy on public cases. Free. */
+  async arena(): Promise<ArenaReport> {
+    const res = await this.fetchImpl(`${this.baseUrl}/api/v1/arena`);
+    if (!res.ok) throw new MerxError("arena_unavailable", `Arena request failed (HTTP ${res.status})`, res.status);
+    const body = (await res.json().catch(() => null)) as ArenaReport | null;
+    if (!body || typeof body.at !== "string" || !Array.isArray(body.ranking)) throw new MerxError("arena_unavailable", "Arena response was malformed", res.status);
+    return body;
+  }
+
+  private reputationCache = new Map<string, { at: number; score: Promise<number | null> }>();
+
+  /**
+   * Scores for each distinct seller, read at most every few minutes and six at a time. A seller whose score cannot be
+   * read gets none; if no seller's score can be read at all, that is an error rather than a silent ordering by nothing.
+   */
+  private async sellerScores(addresses: (string | undefined)[]): Promise<Map<string, number>> {
+    const distinct = [...new Set(addresses.filter((a): a is string => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a)).map((a) => a.toLowerCase()))];
+    const now = Date.now();
+    const lookup = (address: string) => {
+      const hit = this.reputationCache.get(address);
+      if (hit && now - hit.at < REPUTATION_TTL_MS) return hit.score;
+      const score = this.reputation(address).then((r) => r.score, () => null);
+      this.reputationCache.set(address, { at: now, score });
+      // A failed read is not remembered, so the next search tries that seller again.
+      score.then((s) => {
+        if (s === null && this.reputationCache.get(address)?.score === score) this.reputationCache.delete(address);
+      });
+      return score;
+    };
+    const scores = new Map<string, number>();
+    for (let i = 0; i < distinct.length; i += 6) {
+      const batch = distinct.slice(i, i + 6);
+      const read = await Promise.all(batch.map(lookup));
+      batch.forEach((a, j) => read[j] !== null && scores.set(a, read[j] as number));
+    }
+    if (distinct.length > 0 && scores.size === 0) throw new MerxError("reputation_unavailable", "No seller's reputation could be read");
+    return scores;
   }
 
   /** Calls a catalog skill by id ("agent/skill"), paying for it if the seller asks. */
@@ -348,3 +447,14 @@ export class Merx {
 }
 
 export { decodeHeader, encodeHeader };
+
+/** Each benchmarked skill's accuracy in the mode buyers get by default. */
+export function accuracyBySkill(report: ArenaReport): Map<string, SkillAccuracy> {
+  const out = new Map<string, SkillAccuracy>();
+  for (const r of report.ranking) {
+    const { correct, total } = r?.served?.score ?? {};
+    if (typeof r?.skill !== "string" || !Number.isInteger(correct) || !Number.isInteger(total) || (total as number) <= 0) continue;
+    out.set(r.skill, { accuracy: (correct as number) / (total as number), correct: correct as number, cases: total as number, at: report.at });
+  }
+  return out;
+}

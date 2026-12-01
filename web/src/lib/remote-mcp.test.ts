@@ -2,11 +2,39 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { runTrial } from "./live/trial-run.ts";
 import { TrialLimiter } from "./live/trial.ts";
-import { handleRemoteMcp, searchSkills } from "./remote-mcp.ts";
+import type { ArenaReport } from "./live/arena.ts";
+import type { Reputation } from "./reputation.ts";
+import { handleRemoteMcp, searchSkills, type RemoteMcpContext } from "./remote-mcp.ts";
 
-const ctx = {
+const SELLER = "0x867f76205283c7445F77a0d6Ee24eDF0F323aF04";
+const REPUTATION = {
+  address: SELLER,
+  network: "eip155:4663",
+  version: 1,
+  score: 27,
+  max: 100,
+  asOf: "2026-12-02T00:00:00.000Z",
+  kind: "merx",
+  components: [{ key: "uptime", label: "Uptime, last 30 days", points: 19.5, max: 20, value: "99.75%", measured: true }],
+  flags: [],
+  methodology: "https://merxagent.com/methodology#reputation",
+  sources: { income: "x", loans: null },
+} as Reputation;
+const ARENA = {
+  at: "2026-12-01T14:41:23.622Z",
+  models: ["m"],
+  ranking: [{ skill: "warden/injection-scan", name: "Warden", task: "Tell injection apart", cases: 50, served: { mode: "rules with AI (default)", score: { correct: 47, total: 50 } }, notes: ["n"] }],
+} as unknown as ArenaReport;
+const asked: string[] = [];
+
+const ctx: RemoteMcpContext = {
   stats: async () => ({}),
   trial: async (skill: string, input: unknown) => ({ ok: true as const, output: { skill, input }, remaining: 2 }),
+  reputation: async (address) => {
+    asked.push(address);
+    return { ...REPUTATION, address };
+  },
+  arena: async () => ARENA,
 };
 const call = (method: string, params?: object, id: number | string = 1) => handleRemoteMcp({ jsonrpc: "2.0", id, method, params }, ctx);
 const tool = async (name: string, args: object) => ((await call("tools/call", { name, arguments: args })) as { result: { structuredContent?: Record<string, unknown>; isError?: boolean; content: { text: string }[] } }).result;
@@ -21,10 +49,32 @@ describe("remote MCP server", () => {
     assert.equal(old.result.protocolVersion, "2025-06-18");
   });
 
-  it("lists its four tools and answers ping", async () => {
+  it("lists its six tools and answers ping", async () => {
     const r = (await call("tools/list")) as { result: { tools: { name: string }[] } };
-    assert.deepEqual(r.result.tools.map((t) => t.name), ["find_skills", "get_skill", "try_skill", "list_recipes"]);
+    assert.deepEqual(r.result.tools.map((t) => t.name), ["find_skills", "get_skill", "try_skill", "seller_reputation", "arena_ranking", "list_recipes"]);
     assert.deepEqual(await call("ping"), { jsonrpc: "2.0", id: 1, result: {} });
+  });
+
+  it("gives a seller's reputation for a checksummed address, and refuses bad input", async () => {
+    const r = await tool("seller_reputation", { address: SELLER.toLowerCase() });
+    assert.equal(r.structuredContent?.score, 27);
+    assert.equal(asked.at(-1), SELLER);
+    assert.deepEqual(r.structuredContent?.components, [{ part: "Uptime, last 30 days", points: 19.5, max: 20, value: "99.75%" }]);
+    const n = asked.length;
+    for (const bad of [{}, { address: "0x12" }, { address: 5 }]) assert.equal((await tool("seller_reputation", bad)).isError, true);
+    assert.equal(asked.length, n);
+    const down = await handleRemoteMcp(
+      { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "seller_reputation", arguments: { address: SELLER } } },
+      { ...ctx, reputation: async () => Promise.reject(new Error("store down")) },
+    );
+    assert.equal((down as { result: { isError?: boolean } }).result.isError, true);
+  });
+
+  it("shows the Arena ranking, or says there is none", async () => {
+    const r = await tool("arena_ranking", {});
+    assert.deepEqual((r.structuredContent?.ranking as unknown[])[0], { skill: "warden/injection-scan", task: "Tell injection apart", correct: 47, cases: 50, mode: "rules with AI (default)", notes: ["n"] });
+    const none = await handleRemoteMcp({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "arena_ranking", arguments: {} } }, { ...ctx, arena: async () => null });
+    assert.equal((none as { result: { isError?: boolean } }).result.isError, true);
   });
 
   it("finds skills by capability, category and price", async () => {

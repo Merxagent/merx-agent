@@ -230,7 +230,8 @@ const MARGIN_WATCH_EXAMPLE = {
     ],
     "signature": {
       "header": "X-Merx-Signature",
-      "value": "sha256=<hex HMAC-SHA256 of the raw request body, keyed with secret>"
+      "value": "sha256=<hex HMAC-SHA256 of the raw request body, keyed with secret>",
+      "sdk": "readMerxWebhook(request, secret) in @merxagent/sdk 0.10+"
     },
     "stop": {
       "method": "DELETE",
@@ -2348,7 +2349,7 @@ export const agents: Agent[] = [
           renewed: "boolean",
           positions: "{ symbol, market, status, debtUsdg, ltvPercent, liquidationPriceUsdg, dropToLiquidationPercent }[] (open loans now)",
           events: "string[] (margin.watch_started, margin.alert, margin.recovered, margin.new_market)",
-          signature: "{ header: X-Merx-Signature, value: sha256=<HMAC-SHA256 of the raw body, keyed with secret> }",
+          signature: "{ header: X-Merx-Signature, value: sha256=<HMAC-SHA256 of the raw body, keyed with secret>, sdk: how to check it with @merxagent/sdk }",
           stop: "{ method: DELETE, url, body: { watchId, secret } }",
         },
         example: MARGIN_WATCH_EXAMPLE,

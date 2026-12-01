@@ -29,6 +29,7 @@ const COLUMNS = [
     links: [
       { href: "/docs", label: "Docs" },
       { href: "/developers", label: "Developer guide" },
+      { href: "/sdk", label: "SDK and changelog" },
       { href: "/recipes", label: "Recipes" },
       { href: "/developers#api", label: "REST API" },
       { href: "/wallet", label: "Spending policies" },

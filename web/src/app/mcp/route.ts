@@ -1,7 +1,9 @@
 import { getRuntime } from "@/lib/live/runtime";
 import { visitorKey } from "@/lib/live/trial";
 import { runTrial } from "@/lib/live/trial-run";
+import { readArena } from "@/lib/arena-report";
 import { handleRemoteMcp, SUPPORTED_VERSIONS } from "@/lib/remote-mcp";
+import { sellerReputation } from "@/lib/seller-reputation";
 import { loadSkillStats } from "@/lib/skill-stats";
 import { jsonResponse } from "@/lib/http";
 
@@ -46,6 +48,8 @@ export async function POST(request: Request) {
   const reply = await handleRemoteMcp(message, {
     stats: () => loadSkillStats(),
     trial: (skill, input) => runTrial(skill, input, visitor, () => getRuntime().context),
+    reputation: (address) => sellerReputation(address),
+    arena: () => readArena(),
   });
   if (!reply) return new Response(null, { status: 202, headers: CORS });
   return jsonResponse(200, reply, CORS);

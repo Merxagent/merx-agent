@@ -26,6 +26,11 @@ const TOOLS = [
       properties: {
         query: { type: "string", description: "What the skill should do, e.g. 'prompt injection' or 'wallet balance'." },
         maxPrice: { type: "string", description: "Optional highest price per call in USDG, e.g. '0.01'." },
+        rankBy: {
+          type: "string",
+          enum: ["relevance", "accuracy", "reputation"],
+          description: "Optional order: 'relevance' (default), 'accuracy' (most accurate in Merx Arena first) or 'reputation' (sellers with the highest reputation score first).",
+        },
       },
       required: ["query"],
       additionalProperties: false,
@@ -50,6 +55,22 @@ const TOOLS = [
     },
   },
   {
+    name: "seller_reputation",
+    description:
+      "A seller's reputation score out of 100 from checkable facts: income, distinct buyers, uptime, verified ratings and loan record, each with its points and source. Use it before paying a seller you do not know. Free.",
+    inputSchema: {
+      type: "object",
+      properties: { address: { type: "string", description: "The seller's wallet address (0x…), the payTo of its skills." } },
+      required: ["address"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "arena_ranking",
+    description: "The latest Merx Arena run: skills scored on public benchmark cases, with their measured accuracy. Free.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
     name: "spending",
     description: "Show how much USDG the agent wallet has spent today and the configured per-call and daily limits. Free.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -69,14 +90,28 @@ const text = (value: unknown, isError = false) => ({
   ...(isError ? { isError: true } : {}),
 });
 
+const percent = (share: number) => `${Math.round(share * 1000) / 10}%`;
+
 function skillSummary(s: CatalogSkill) {
-  return { id: s.id, name: s.name, summary: s.summary, price: `${s.price.amount} ${s.price.token} per ${s.price.unit}`, input: s.input, output: s.output };
+  return {
+    id: s.id,
+    name: s.name,
+    summary: s.summary,
+    price: `${s.price.amount} ${s.price.token} per ${s.price.unit}`,
+    ...(s.payTo ? { seller: s.payTo } : {}),
+    ...(s.arena !== undefined ? { arenaAccuracy: s.arena ? `${percent(s.arena.accuracy)} of ${s.arena.cases} cases` : "not benchmarked" } : {}),
+    ...(s.sellerScore !== undefined ? { sellerReputation: s.sellerScore === null ? "unknown" : `${s.sellerScore}/100` } : {}),
+    input: s.input,
+    output: s.output,
+  };
 }
 
 async function callTool(name: string, args: Record<string, unknown>, opts: McpOptions) {
   if (name === "find_skills") {
     if (typeof args.query !== "string") return text("query must be a string", true);
-    const results = await opts.merx.find(args.query, typeof args.maxPrice === "string" ? { maxPrice: args.maxPrice } : {});
+    const rankBy = args.rankBy === undefined ? undefined : args.rankBy;
+    if (rankBy !== undefined && rankBy !== "relevance" && rankBy !== "accuracy" && rankBy !== "reputation") return text("rankBy must be relevance, accuracy or reputation", true);
+    const results = await opts.merx.find(args.query, { ...(typeof args.maxPrice === "string" ? { maxPrice: args.maxPrice } : {}), ...(rankBy ? { rankBy } : {}) });
     return text(results.length ? results.map(skillSummary) : "No skills match that query.");
   }
   if (name === "call_skill") {
@@ -89,6 +124,26 @@ async function callTool(name: string, args: Record<string, unknown>, opts: McpOp
       output: result.output,
       paid: result.paid ? `${formatUnits(BigInt(result.paid), 6)} USDG` : null,
       transaction: result.receipt?.transaction ?? null,
+    });
+  }
+  if (name === "seller_reputation") {
+    if (typeof args.address !== "string") return text("address must be a string", true);
+    const r = await opts.merx.reputation(args.address);
+    return text({
+      address: r.address,
+      score: `${r.score}/${r.max}`,
+      components: r.components.map((c) => `${c.label}: ${c.points}/${c.max} (${c.value})`),
+      flags: r.flags,
+      asOf: r.asOf,
+      methodology: r.methodology,
+    });
+  }
+  if (name === "arena_ranking") {
+    const report = await opts.merx.arena();
+    return text({
+      at: report.at,
+      ranking: report.ranking.map((r) => ({ skill: r.skill, task: r.task, accuracy: `${r.served.score.correct}/${r.served.score.total}`, mode: r.served.mode, notes: r.notes })),
+      details: "https://merxagent.com/arena",
     });
   }
   if (name === "spending") {

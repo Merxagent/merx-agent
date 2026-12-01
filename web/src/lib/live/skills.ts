@@ -545,7 +545,7 @@ const positionWatch: LiveSkill<{ address: `0x${string}`; webhook: string; alertA
         .filter((p) => p.status !== "no_debt")
         .map((p) => ({ symbol: p.market.collateral.symbol, market: p.market.id, status: p.status, debtUsdg: p.debtUsdg, ltvPercent: p.ltvPercent, liquidationPriceUsdg: p.liquidationPriceUsdg, dropToLiquidationPercent: p.dropToLiquidationPercent })),
       events: ["margin.watch_started (sent now)", "margin.alert", "margin.recovered", ...(watch.newMarkets ? ["margin.new_market"] : [])],
-      signature: { header: "X-Merx-Signature", value: "sha256=<hex HMAC-SHA256 of the raw request body, keyed with secret>" },
+      signature: { header: "X-Merx-Signature", value: "sha256=<hex HMAC-SHA256 of the raw request body, keyed with secret>", sdk: "readMerxWebhook(request, secret) in @merxagent/sdk 0.10+" },
       stop: { method: "DELETE", url: `${SITE_URL}/api/margin/watch`, body: { watchId: watch.id, secret: "<secret>" } },
     };
   },

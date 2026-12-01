@@ -99,10 +99,10 @@ export default function DevelopersPage() {
         signing and receipts, so your agent only decides what to buy and what to charge.
       </PageHeader>
       <div className="mt-5 flex flex-wrap gap-2">
-        <span className="inline-flex items-center gap-2 rounded-md border border-ok/30 bg-ok/5 px-3 py-1.5 font-mono text-[11px] text-ok">
+        <Link href="/sdk#changelog" className="inline-flex items-center gap-2 rounded-md border border-ok/30 bg-ok/5 px-3 py-1.5 font-mono text-[11px] text-ok hover:bg-ok/10">
           <span className="live-dot size-1.5 rounded-full bg-current" />
-          @merxagent/sdk {SDK_VERSION} available
-        </span>
+          @merxagent/sdk {SDK_VERSION} available · what&apos;s new
+        </Link>
         <span className={`inline-flex rounded-md border px-3 py-1.5 font-mono text-[11px] ${status.enabled ? "border-ok/30 bg-ok/5 text-ok" : "border-amber/30 bg-amber/5 text-amber"}`}>
           {`${live.length} paid skills on mainnet`}
         </span>
@@ -136,7 +136,11 @@ export default function DevelopersPage() {
               <a href={SDK_TARBALL_PATH} className="font-mono text-fg underline">
                 {SDK_TARBALL_PATH}
               </a>{" "}
-              · includes TypeScript types · ESM.
+              · includes TypeScript types · ESM ·{" "}
+              <Link href="/sdk#changelog" className="text-fg underline">
+                changelog
+              </Link>
+              .
             </p>
           </DocSection>
 
@@ -201,10 +205,10 @@ export default function DevelopersPage() {
 
           <DocSection id="mcp" title="MCP server">
             <p>
-              Give any MCP-capable agent, such as Claude, Cursor or your own, three tools: <code className="font-mono text-fg">find_skills</code>,{" "}
-              <code className="font-mono text-fg">call_skill</code> and <code className="font-mono text-fg">spending</code>. Calls are paid from the
-              agent wallet you configure, inside the limits you set, and each result comes back with its settlement transaction. Without a key, the
-              agent can still search the catalog.
+              Give any MCP-capable agent, such as Claude, Cursor or your own, five tools: <code className="font-mono text-fg">find_skills</code> (which can rank by
+              Arena accuracy or seller reputation), <code className="font-mono text-fg">call_skill</code>, <code className="font-mono text-fg">seller_reputation</code>,{" "}
+              <code className="font-mono text-fg">arena_ranking</code> and <code className="font-mono text-fg">spending</code>. Calls are paid from the agent wallet you configure, inside
+              the limits you set, and each result comes back with its settlement transaction. Without a key, the agent can still search the catalog.
             </p>
             <CodeTabs
               tabs={[
@@ -220,8 +224,9 @@ export default function DevelopersPage() {
             <p>
               Point any MCP client at <code className="font-mono text-fg">https://merxagent.com/mcp</code> (Streamable HTTP). It offers{" "}
               <code className="font-mono text-fg">find_skills</code>, <code className="font-mono text-fg">get_skill</code>,{" "}
-              <code className="font-mono text-fg">try_skill</code> for free trial calls and <code className="font-mono text-fg">list_recipes</code>. It
-              never holds keys, so it cannot pay; for paid calls, use the local server above.
+              <code className="font-mono text-fg">try_skill</code> for free trial calls, <code className="font-mono text-fg">seller_reputation</code>,{" "}
+              <code className="font-mono text-fg">arena_ranking</code> and <code className="font-mono text-fg">list_recipes</code>. It never holds keys, so it cannot pay; for paid
+              calls, use the local server above.
             </p>
             <CodeTabs
               tabs={[

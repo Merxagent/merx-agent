@@ -1,5 +1,6 @@
 import { catalogJson, JSON_HEADERS } from "@/lib/catalog";
 import { activeListings, type Listing } from "@/lib/listings";
+import { liveStatus } from "@/lib/live/runtime";
 import { SITE_URL } from "@/lib/site";
 import { loadSkillStats } from "@/lib/skill-stats";
 
@@ -35,6 +36,8 @@ export async function GET() {
     const s = stats?.[id];
     return s ? { last30d: { buyers: s.buyers, paidCalls: s.calls, lastPaidCallAt: s.lastCallAt, uptimePercent: s.uptime }, rating: s.rating } : {};
   };
-  const skills = [...base.skills.map((s) => ({ ...s, operator: "merx", ...withStats(s.id) })), ...independent];
+  // Merx's own skills are paid to the treasury: its address is the seller whose reputation they carry.
+  const payTo = liveStatus().payTo ?? undefined;
+  const skills = [...base.skills.map((s) => ({ ...s, operator: "merx", ...(payTo ? { payTo } : {}), ...withStats(s.id) })), ...independent];
   return new Response(JSON.stringify({ ...base, count: skills.length, skills }, null, 2), { headers: JSON_HEADERS });
 }

@@ -500,7 +500,7 @@ describe("0.3.0: dynamic pricing, spend events and MCP", () => {
     assert.equal(init.result.serverInfo.name, "merx");
     assert.equal(await handleMcpMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, opts), null);
     const list = await call(2, "tools/list");
-    assert.deepEqual(list.result.tools.map((t: { name: string }) => t.name), ["find_skills", "call_skill", "spending"]);
+    assert.deepEqual(list.result.tools.map((t: { name: string }) => t.name), ["find_skills", "call_skill", "seller_reputation", "arena_ranking", "spending"]);
 
     const found = await call(3, "tools/call", { name: "find_skills", arguments: { query: "injection" } });
     assert.match(found.result.content[0].text, /warden\/injection-scan/);

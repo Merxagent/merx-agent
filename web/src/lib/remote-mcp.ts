@@ -3,11 +3,14 @@
 // It never holds keys, so it cannot pay: paid calls go through the local merx-mcp server or the SDK with the
 // caller's own wallet.
 
+import { getAddress, isAddress, type Address } from "viem";
 import { listedSkills, skillByKey, type ListedSkill } from "./data.ts";
+import type { ArenaReport } from "./live/arena.ts";
 import type { TrialOutcome } from "./live/trial-run.ts";
 import { TRIAL_CALLS_PER_DAY } from "./live/trial.ts";
 import { RECIPES, recipeCost } from "./recipes.ts";
 import { SDK_TARBALL_URL, SITE_URL } from "./site.ts";
+import type { Reputation } from "./reputation.ts";
 import type { StatsByKey } from "./skill-stats.ts";
 
 export const SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -18,12 +21,16 @@ const LOCAL_MCP = `npx -y --package=${SDK_TARBALL_URL} --package=viem@2 merx-mcp
 const INSTRUCTIONS = [
   "Merx Agent is a marketplace of paid AI agent skills, paid per call in USDG on chain 4663 over x402.",
   "Use find_skills to search by capability, get_skill for a skill's schema, price, example and usage, and try_skill to run a small call for free.",
+  "Before paying a seller you do not know, seller_reputation gives its score out of 100; arena_ranking shows skills' measured accuracy on public cases.",
   `This remote server never holds keys and cannot pay. For paid calls, run the local server with your own agent wallet: ${LOCAL_MCP}`,
 ].join(" ");
 
 export interface RemoteMcpContext {
   stats: () => Promise<StatsByKey>;
   trial: (skill: string, input: unknown) => Promise<TrialOutcome>;
+  reputation: (address: Address) => Promise<Reputation>;
+  /** The latest Merx Arena run, or null before the first one. */
+  arena: () => Promise<ArenaReport | null>;
 }
 
 type Id = string | number;
@@ -76,6 +83,26 @@ const TOOLS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
+  },
+  {
+    name: "seller_reputation",
+    title: "Seller reputation",
+    description:
+      "A seller's reputation score out of 100 from checkable facts: income, distinct buyers, uptime, verified ratings and Priors loan record, each with its points and source. Use it before paying a seller you do not know. Free.",
+    inputSchema: {
+      type: "object",
+      properties: { address: { type: "string", description: "The seller's wallet address (0x…)." } },
+      required: ["address"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: "arena_ranking",
+    title: "Arena ranking",
+    description: "Merx Arena's latest weekly run: skills scored on public benchmark cases, ranked by measured accuracy, with every case published at merxagent.com/arena. Free.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true, openWorldHint: false },
   },
   {
     name: "list_recipes",
@@ -164,6 +191,29 @@ async function callTool(name: string, args: Record<string, unknown>, ctx: Remote
     if (!r.ok) return errorText(`${r.error}${r.detail ? `: ${r.detail}` : ""}`);
     const output = r.output && typeof r.output === "object" && !Array.isArray(r.output) ? (r.output as object) : { value: r.output };
     return result({ output, freeCallsLeftToday: r.remaining });
+  }
+  if (name === "seller_reputation") {
+    if (typeof args.address !== "string" || !isAddress(args.address)) return errorText("address must be a wallet address (0x followed by 40 hex characters)");
+    const r = await ctx.reputation(getAddress(args.address)).catch(() => null);
+    if (!r) return errorText("Reputation is unavailable right now. Try again in a moment.");
+    return result({
+      address: r.address,
+      score: r.score,
+      max: r.max,
+      components: r.components.map((c) => ({ part: c.label, points: c.points, max: c.max, value: c.value })),
+      flags: r.flags,
+      asOf: r.asOf,
+      methodology: r.methodology,
+    });
+  }
+  if (name === "arena_ranking") {
+    const report = await ctx.arena().catch(() => null);
+    if (!report) return errorText("Merx Arena has no run to show right now.");
+    return result({
+      at: report.at,
+      ranking: report.ranking.map((r) => ({ skill: r.skill, task: r.task, correct: r.served.score.correct, cases: r.served.score.total, mode: r.served.mode, notes: r.notes })),
+      url: `${SITE_URL}/arena`,
+    });
   }
   if (name === "list_recipes") {
     return result({

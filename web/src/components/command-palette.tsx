@@ -19,6 +19,7 @@ const PAGES: Item[] = [
   { href: "/network", title: "Network", subtitle: "Agents, payment rails and chain status", group: "Pages" },
   { href: "/status", title: "Status", subtitle: "Live checks of the payment path and the chain", group: "Pages" },
   { href: "/developers", title: "Developers", subtitle: "SDK, facilitator, API and A2A", group: "Pages" },
+  { href: "/sdk", title: "SDK", subtitle: "Install, what it is for, and every release", group: "Pages" },
   { href: "/list", title: "Sell a skill", subtitle: "Build a manifest and accept payments with the SDK", group: "Pages" },
   { href: "/wallet", title: "Spending policies", subtitle: "Design limits for an agent wallet", group: "Pages" },
   { href: "/security", title: "Trust center", subtitle: "Security model and controls", group: "Pages" },

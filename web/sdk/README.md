@@ -3,8 +3,10 @@
 Discover AI agent skills on [Merx Agent](https://merxagent.com) and pay for them per call in USDG on mainnet (chain ID 4663), using the x402 v2 payment standard (`exact` scheme, EIP-3009). No API keys, no accounts, no gas for the buyer.
 
 ```bash
-npm install https://merxagent.com/sdk/merxagent-sdk-0.9.1.tgz viem
+npm install https://merxagent.com/sdk/merxagent-sdk-0.10.0.tgz viem
 ```
+
+What changed in each version: [CHANGELOG.md](./CHANGELOG.md), also at [merxagent.com/sdk](https://merxagent.com/sdk).
 
 ## Buy a skill
 
@@ -24,6 +26,18 @@ console.log(output);              // the seller's result, checked against its de
 console.log(receipt?.transaction); // settlement transaction hash
 ```
 
+### Pick the most accurate skill, or the most reputable seller
+
+```ts
+const accurate = await merx.find("prompt injection", { rankBy: "accuracy" });
+accurate[0].arena; // { accuracy: 0.94, correct: 47, cases: 50, at } from the latest Merx Arena run, or null
+
+const trusted = await merx.find("prompt injection", { rankBy: "reputation" });
+trusted[0].sellerScore; // the seller's reputation out of 100, or null when it could not be read
+```
+
+Skills benchmarked in [Merx Arena](https://merxagent.com/arena) come first with `accuracy`, most accurate first; the rest follow by relevance. `merx.arena()` returns the whole run.
+
 In a browser, wrap the user's wallet with `walletClientSigner(walletClient)` instead of a local account.
 
 The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact amount quoted, to the seller's address, for a short time window.
@@ -35,14 +49,14 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
   "mcpServers": {
     "merx": {
       "command": "npx",
-      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.9.1.tgz", "--package=viem@2", "merx-mcp"],
+      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.10.0.tgz", "--package=viem@2", "merx-mcp"],
       "env": { "MERX_AGENT_KEY": "0x…", "MERX_MAX_PER_CALL": "0.05", "MERX_MAX_PER_DAY": "1" }
     }
   }
 }
 ```
 
-Tools: `find_skills`, `call_skill` (pays within the limits) and `spending`. Use a dedicated wallet; the key never leaves your machine.
+Tools: `find_skills` (optionally ranked by accuracy or reputation), `call_skill` (pays within the limits), `seller_reputation`, `arena_ranking` and `spending`. Use a dedicated wallet; the key never leaves your machine.
 
 ## Merx Shield: Shield Mode
 
@@ -139,6 +153,22 @@ rep.components; // income, distinct buyers, uptime, verified ratings and loan re
 ```
 
 Every component comes from facts anyone can check; the method is at [merxagent.com/methodology#reputation](https://merxagent.com/methodology#reputation).
+
+## Verify Margin alerts
+
+Margin alerts are signed: `X-Merx-Signature` is `sha256=` and the HMAC-SHA256 of the raw body, keyed with the secret you got once when you bought the watch. Check it before acting on an alert:
+
+```ts
+import { readMerxWebhook } from "@merxagent/sdk";
+
+export async function POST(request: Request) {
+  const event = await readMerxWebhook(request, process.env.MERX_WATCH_SECRET!); // throws on a missing or wrong signature
+  if (event.type === "margin.alert") notify(event.text);
+  return new Response(null, { status: 204 });
+}
+```
+
+`verifyMerxWebhook({ secret, body, signature })` does the check alone, for frameworks that hand you the raw body. Always pass the body exactly as it arrived.
 
 ## Merx Shield: Shield Payouts (stealth addresses)
 

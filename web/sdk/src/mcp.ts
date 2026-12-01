@@ -3,9 +3,10 @@
 
 import { formatUnits } from "viem";
 import { Merx, MerxError, type CatalogSkill } from "./client.ts";
+import { SDK_VERSION } from "./version.ts";
 
 export const MCP_PROTOCOL_VERSION = "2025-06-18";
-const SERVER_INFO = { name: "merx", version: "0.8.1" };
+const SERVER_INFO = { name: "merx", version: SDK_VERSION };
 
 type JsonRpcId = string | number | null;
 interface JsonRpcRequest {

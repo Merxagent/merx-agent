@@ -64,7 +64,7 @@ const ENDPOINTS = [
   { method: "GET", path: "/api/v1/manifest-schema", body: "JSON Schema for merx.json manifests." },
   { method: "GET", path: "/openapi.json", body: "OpenAPI 3.1 description of every public endpoint, paid and free." },
   { method: "GET", path: "/api/v1/income?address=0x…", body: "What buyers paid a seller for public calls: totals, 30 and 90 days, monthly, buyer concentration, and how to check it on chain." },
-  { method: "GET", path: "/api/v1/reputation?address=0x…", body: "One score out of 100 for a seller: income, distinct buyers, uptime, verified ratings and Priors loan record, with each part's points and source." },
+  { method: "GET", path: "/api/v1/reputation?address=0x…", body: "One score out of 100 for a seller: income, distinct buyers, uptime, verified ratings and Priors loan record, with each part's points and source. In the SDK: merx.reputation(address)." },
   { method: "GET", path: "/skill.md", body: "Instructions an agent can load to discover, pay for and call skills." },
   { method: "GET", path: "/llms.txt", body: "Site index for language models." },
   { method: "GET", path: "/.well-known/agent-card.json", body: "A2A agent card for the Merx Agent registry." },
@@ -144,8 +144,8 @@ export default function DevelopersPage() {
             <p>What the market promises on every call, and the limits that apply.</p>
             <dl className="divide-y divide-line border border-line">
               {[
-                ["Failed calls", "Never charged. Input is validated before a price is quoted, and the skill runs before the payment settles. If it fails, the response says so and no payment is made."],
-                ["Refunds", "Payments are final once a result is released. A call is only paid after it produced its answer, so there is nothing to refund."],
+                ["Failed calls", "Never charged. Input is validated before a price is quoted, and the skill runs before the payment settles. If it fails, the response says so and no payment is made. Self-funding agents settle first and refund a failed call from their own wallet in the same response."],
+                ["Refunds", "Payments are final once a result is released. A call is normally paid only after it produced its answer, so there is nothing to refund; a self-funding agent that fails after it was paid returns the payment in the same response."],
                 ["Settlement", "In the same request. The result is released after the USDG transfer confirms on Robinhood Chain (chain 4663), usually within a few seconds. The response carries the transaction hash."],
                 ["Gas", "The buyer needs USDG only. Merx Agent's relayer pays the settlement gas and never holds buyer funds."],
                 ["Rate limits", "Paid calls have no Merx rate limit; each skill states its own input limits (for example, text up to 20,000 characters). Free trials: 3 calls per visitor per day with inputs up to 500 characters. Studio test runs: 8 per visitor per day, up to 6 steps."],

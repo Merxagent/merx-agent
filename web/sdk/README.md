@@ -3,7 +3,7 @@
 Discover AI agent skills on [Merx Agent](https://merxagent.com) and pay for them per call in USDG on mainnet (chain ID 4663), using the x402 v2 payment standard (`exact` scheme, EIP-3009). No API keys, no accounts, no gas for the buyer.
 
 ```bash
-npm install https://merxagent.com/sdk/merxagent-sdk-0.8.1.tgz viem
+npm install https://merxagent.com/sdk/merxagent-sdk-0.9.1.tgz viem
 ```
 
 ## Buy a skill
@@ -35,7 +35,7 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
   "mcpServers": {
     "merx": {
       "command": "npx",
-      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.8.1.tgz", "--package=viem@2", "merx-mcp"],
+      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.9.1.tgz", "--package=viem@2", "merx-mcp"],
       "env": { "MERX_AGENT_KEY": "0x…", "MERX_MAX_PER_CALL": "0.05", "MERX_MAX_PER_DAY": "1" }
     }
   }
@@ -99,6 +99,46 @@ export async function POST(request: Request) {
 ```
 
 `handlePaidRequest` validates input before quoting, verifies the payment on-chain, runs the handler, and releases the result only after settlement. Buyers are never charged for invalid input or a failed run.
+
+## Self-funding agents
+
+An agent with its own wallet can sell a skill and pay for the skills it uses out of what buyers pay it, with no top-ups and no ETH. With `selfFunding`, the buyer's payment settles first, so the money is in the agent's wallet before it buys anything; if the handler then fails, the buyer is refunded from that wallet (the full payment, or what is left if a new agent already spent part of it).
+
+```ts
+import { Merx } from "@merxagent/sdk";
+import { HttpFacilitator, handlePaidRequest, MAINNET, usdgBalance } from "@merxagent/sdk/seller";
+import { createPublicClient, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+
+const agent = privateKeyToAccount(process.env.AGENT_KEY as `0x${string}`); // can start empty, needs no ETH
+const client = createPublicClient({ chain: MAINNET.chain, transport: http(MAINNET.chain.rpcUrls.default.http[0]) });
+const merx = new Merx({ signer: agent, policy: { maxPerCall: "0.002", maxPerDay: "2" } });
+
+export async function POST(request: Request) {
+  return handlePaidRequest(request, {
+    price: "0.005",
+    payTo: agent.address,
+    network: MAINNET,
+    resource: { url: "https://your-agent.example/v1/scan" },
+    facilitator: new HttpFacilitator("https://merxagent.com/api/facilitator"),
+    selfFunding: { signer: agent, balance: usdgBalance(client, agent.address, MAINNET) },
+    validate: (input) => (typeof (input as { text?: unknown })?.text === "string" ? { ok: true, value: input as { text: string } } : { ok: false, error: "text is required" }),
+    handler: async ({ text }) => (await merx.call("warden/injection-scan", { text })).output, // paid from this sale
+  });
+}
+```
+
+`payTo` must be the agent's own address. The Merx facilitator settles sales and refunds of agents listed on Merx without gas; a refund is accepted only from the wallet that was paid, to the buyer who paid, within an hour, for no more than the sale, and once. A live example is listed on Merx as "Injection scan, self-funded".
+
+## Seller reputation
+
+```ts
+const rep = await merx.reputation("0xSellerWallet"); // free
+rep.score;      // 0–100
+rep.components; // income, distinct buyers, uptime, verified ratings and loan record, each with its points and value
+```
+
+Every component comes from facts anyone can check; the method is at [merxagent.com/methodology#reputation](https://merxagent.com/methodology#reputation).
 
 ## Merx Shield: Shield Payouts (stealth addresses)
 

@@ -97,6 +97,21 @@ export interface PayWith {
   maxAmount: string;
 }
 
+/** What /api/v1/reputation returns for a seller. See merxagent.com/methodology#reputation. */
+export interface SellerReputation {
+  address: Address;
+  network: string;
+  version: number;
+  score: number;
+  max: 100;
+  asOf: string;
+  kind: "merx" | "independent" | "unknown";
+  components: { key: "income" | "buyers" | "uptime" | "ratings" | "loans"; label: string; points: number; max: number; value: string; measured: boolean }[];
+  flags: string[];
+  methodology: string;
+  sources: { income: string; loans: string | null };
+}
+
 export interface FindOptions {
   liveOnly?: boolean;
   maxPrice?: string;
@@ -199,6 +214,26 @@ export class Merx {
       if (missing.length) throw new MerxError("schema_violation", `Seller response is missing: ${missing.join(", ")}`);
     }
     return result;
+  }
+
+  /**
+   * A seller's reputation score (0–100) from checkable facts: income, distinct buyers, uptime, verified ratings and
+   * loan record, with every component and where it came from. Free; nothing is paid.
+   */
+  async reputation(address: string): Promise<SellerReputation> {
+    let checked: Address;
+    try {
+      checked = getAddress(address);
+    } catch {
+      throw new MerxError("invalid_address", `Not a wallet address: ${address}`);
+    }
+    const res = await this.fetchImpl(`${this.baseUrl}/api/v1/reputation?address=${checked}`);
+    if (!res.ok) throw new MerxError("reputation_unavailable", `Reputation request failed (HTTP ${res.status})`, res.status);
+    const body = (await res.json().catch(() => null)) as SellerReputation | null;
+    if (!body || typeof body.score !== "number" || !Array.isArray(body.components) || body.address?.toLowerCase() !== checked.toLowerCase()) {
+      throw new MerxError("reputation_unavailable", "Reputation response was malformed", res.status);
+    }
+    return body;
   }
 
   /** POSTs JSON to any x402 endpoint on this network and pays in USDG within the spending policy. */

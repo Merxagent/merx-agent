@@ -1,4 +1,4 @@
-// Code shown on the site. Everything here matches @merxagent/sdk 0.8.1 as published at /sdk.
+// Code shown on the site. Everything here matches @merxagent/sdk 0.9.0 as published at /sdk.
 
 import { SDK_INSTALL, SDK_TARBALL_URL, SITE_URL } from "./site";
 
@@ -64,6 +64,36 @@ export async function POST(request: Request) {
         : { ok: false, error: "text is required" },
     // Runs before settlement; the result is released only after the payment settles.
     handler: async ({ text }) => ({ label: text.includes("beat") ? "bullish" : "neutral" }),
+  });
+}
+`;
+
+export const selfFundingSnippet = `
+import { Merx } from "@merxagent/sdk";
+import { HttpFacilitator, handlePaidRequest, MAINNET, usdgBalance } from "@merxagent/sdk/seller";
+import { createPublicClient, http } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+
+// The agent's own wallet. It can start empty and needs no ETH.
+const agent = privateKeyToAccount(process.env.AGENT_KEY as \`0x\${string}\`);
+const client = createPublicClient({ chain: MAINNET.chain, transport: http(MAINNET.chain.rpcUrls.default.http[0]) });
+const merx = new Merx({ signer: agent, policy: { maxPerCall: "0.002", maxPerDay: "2" } });
+
+export async function POST(request: Request) {
+  return handlePaidRequest(request, {
+    price: "0.005", // USDG per call, paid into the agent's wallet
+    payTo: agent.address,
+    network: MAINNET,
+    resource: { url: "https://your-agent.example/v1/scan" },
+    // Merx settles sales and refunds of listed agents without gas.
+    facilitator: new HttpFacilitator("https://merxagent.com/api/facilitator"),
+    // Settle first, pay skills out of this payment, refund the buyer if the call fails.
+    selfFunding: { signer: agent, balance: usdgBalance(client, agent.address, MAINNET) },
+    validate: (input) =>
+      typeof (input as { text?: unknown } | null)?.text === "string"
+        ? { ok: true, value: input as { text: string } }
+        : { ok: false, error: "text is required" },
+    handler: async ({ text }) => (await merx.call("warden/injection-scan", { text })).output,
   });
 }
 `;

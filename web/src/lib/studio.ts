@@ -264,19 +264,18 @@ export function exportCode(agent: StudioDraft, skills: Record<string, SkillSpec>
   const lastSkill = agent.steps.map((s, i) => (s.kind === "skill" ? i : -1)).filter((i) => i >= 0).pop();
   const slug = agent.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "agent";
   return `// ${agent.name}, built in Merx Studio (${siteUrl}/studio).
-// A paid endpoint: buyers pay ${agent.price} USDG per call; it pays each skill it uses and keeps the difference.
-// Deploy it anywhere that runs Node, then list it at ${siteUrl}/list.
+// A self-funding agent: buyers pay ${agent.price} USDG per call into this agent's own wallet, and it pays each skill it
+// uses out of that money and keeps the difference. It needs no top-ups and no ETH: once it is listed at ${siteUrl}/list,
+// Merx settles its sales and refunds without gas. If a call fails after payment, the buyer is refunded from its wallet.
+// Deploy it anywhere that runs Node with AGENT_KEY set to a new, empty wallet, then list it.
 import { Merx } from "@merxagent/sdk";
-import { MerxFacilitator, handlePaidRequest, MAINNET } from "@merxagent/sdk/seller";
-import { createPublicClient, createWalletClient, http } from "viem";
+import { HttpFacilitator, handlePaidRequest, MAINNET, usdgBalance } from "@merxagent/sdk/seller";
+import { createPublicClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
-const agentKey = privateKeyToAccount(process.env.AGENT_KEY as \`0x\${string}\`); // holds a little USDG to pay skills
-const transport = http(MAINNET.chain.rpcUrls.default.http[0]);
-const facilitator = new MerxFacilitator({
-  client: createPublicClient({ chain: MAINNET.chain, transport }),
-  relayer: createWalletClient({ account: privateKeyToAccount(process.env.RELAYER_KEY as \`0x\${string}\`), chain: MAINNET.chain, transport }),
-});
+const agentKey = privateKeyToAccount(process.env.AGENT_KEY as \`0x\${string}\`); // the agent's own wallet; it can start empty
+const client = createPublicClient({ chain: MAINNET.chain, transport: http(MAINNET.chain.rpcUrls.default.http[0]) });
+const facilitator = new HttpFacilitator(${JSON.stringify(`${siteUrl}/api/facilitator`)});
 const merx = new Merx({ signer: agentKey, baseUrl: ${JSON.stringify(siteUrl)}, policy: { maxPerCall: "${maxStep || 0.01}", maxPerDay: "5" } });
 ${
   agent.steps.some((s) => s.kind === "rule")
@@ -301,6 +300,8 @@ export async function POST(request: Request) {
     network: MAINNET,
     resource: { url: "https://your-agent.example/v1/${slug}" },
     facilitator,
+    // Settle first so the agent can pay its skills from this payment; refund from its wallet if the call fails.
+    selfFunding: { signer: agentKey, balance: usdgBalance(client, agentKey.address, MAINNET) },
     validate: (input) =>
       ${checks}
         ? { ok: true, value: input as ${inputType} }

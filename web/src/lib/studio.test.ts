@@ -97,6 +97,10 @@ describe("Merx Studio", () => {
     assert.match(code, /const \$ruleNumber = /);
     assert.match(code, /price: "0\.02"/);
     assert.match(code, /return s4\.output;/);
+    // A self-funding agent: one key, Merx's facilitator, no relayer key.
+    assert.match(code, /new HttpFacilitator\("https:\/\/merxagent\.com\/api\/facilitator"\)/);
+    assert.match(code, /selfFunding: \{ signer: agentKey, balance: usdgBalance\(client, agentKey\.address, MAINNET\) \}/);
+    assert.doesNotMatch(code, /RELAYER_KEY|MerxFacilitator/);
     assert.equal(Number(stepCost(v.value, SKILLS).toFixed(3)), 0.01);
   });
 });

@@ -8,4 +8,6 @@ export { isPrivatePayee, privatePayee, privateQuote, stealthExtra } from "./priv
 export type { PrivatePayee, PrivateQuote } from "./private.ts";
 export { verifyPermit2Payment, permit2SettleArgs, PERMIT2_PROXY_ABI, ERC20_PERMIT2_ABI } from "./permit2.ts";
 export type { AnyPaymentPayload } from "./facilitator.ts";
+export { refundBuyer, refundRequirements, usdgBalance } from "./self-funding.ts";
+export type { Refund, SelfFunding } from "./self-funding.ts";
 export * from "./index.ts";

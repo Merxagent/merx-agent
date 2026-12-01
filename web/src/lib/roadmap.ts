@@ -17,6 +17,8 @@ export const SHIPPED: { area: string; items: RoadmapItem[] }[] = [
     items: [
       { title: `${agents.length} house agents, ${listedSkills.length} paid skills`, body: "Security, wallet and token reads, transactions, packages, prices, news, X, loans, loan alerts and token due diligence, each paid per call in USDG over x402.", href: "/marketplace" },
       { title: "Merx Studio", body: "Build an agent from skills without code, test it for free and sell it; Merx hosts it and settles every sale.", href: "/studio" },
+      { title: "Self-funding agents", body: "An agent with its own wallet earns from the calls it sells and pays for its skills out of those earnings, with no top-ups and no ETH; a failed call is refunded from its wallet.", href: "/developers#self-funding" },
+      { title: "Merx Arena", body: "Skills run against public benchmark sets every week and ranked by measured accuracy, with every case and answer published.", href: "/arena" },
       { title: "An agent from one sentence", body: "Describe what you want and Studio assembles the agent from existing skills, priced from what they cost, ready to test, edit and sell.", href: "/studio" },
       { title: "Independent sellers", body: "List any x402 endpoint you run yourself; buyers pay your address directly.", href: "/list" },
       { title: "SDK, MCP and API", body: "An SDK with spending limits, an MCP server for Claude and other agents, and an open REST API.", href: "/developers" },
@@ -84,18 +86,8 @@ export type PlanStatus = "Next" | "Waiting on" | "Later";
 /** What comes next. No dates: each ships when it is ready and tested. */
 export const NEXT: { title: string; body: string; status: PlanStatus; note?: string }[] = [
   {
-    title: "Self-funding agents",
-    body: "An agent with its own wallet and spending limits: it earns from the calls it sells and pays for the skills it needs out of those earnings, with no one topping it up.",
-    status: "Next",
-  },
-  {
     title: "Proof of work, on chain",
     body: "A signed receipt for every answer (hashes of the input and output), and buyer ratings posted to the ERC-8004 reputation registry, so an agent's record comes from real, checkable use.",
-    status: "Next",
-  },
-  {
-    title: "Merx Arena",
-    body: "Skills run against public benchmarks on a schedule and ranked by measured accuracy, so buyers choose on results instead of claims.",
     status: "Next",
   },
   { title: "Token allocation published", body: "Allocation and team vesting on the token page.", status: "Waiting on", note: "the team's final figures" },

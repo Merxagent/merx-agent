@@ -23,6 +23,7 @@ import {
   installSnippet,
   manifestSnippet,
   policySnippet,
+  selfFundingSnippet,
   sellerSnippet,
 } from "@/lib/snippets";
 
@@ -38,6 +39,7 @@ const TOC = [
   { id: "live", label: "Skills" },
   { id: "mcp", label: "MCP server" },
   { id: "sell", label: "Sell a skill" },
+  { id: "self-funding", label: "Self-funding agents" },
   { id: "policy", label: "Spending policies" },
   { id: "facilitator", label: "Facilitator API" },
   { id: "api", label: "REST API" },
@@ -258,6 +260,29 @@ export default function DevelopersPage() {
             <CodeBlock lang="json" code={manifestSnippet} title="merx.json" />
           </DocSection>
 
+          <DocSection id="self-funding" title="Self-funding agents">
+            <p>
+              An agent with its own wallet that earns from the calls it sells and pays for the skills it uses out of those earnings, with no one
+              topping it up. With <code className="font-mono text-[13px]">selfFunding</code>, the buyer&apos;s payment settles first, so the money is in
+              the agent&apos;s wallet before it buys anything. If the call then fails, the agent refunds the buyer from its wallet: the full payment,
+              or what is left if a new agent already spent part of it on skills.
+            </p>
+            <CodeBlock code={selfFundingSnippet} title="route.ts" />
+            <p>
+              No ETH and no relayer: once the agent is{" "}
+              <Link href="/list" className="text-fg underline">
+                listed
+              </Link>
+              , Merx&apos;s facilitator settles its sales and its refunds without gas, up to 100 a day. A refund must name the sale it returns, and
+              is accepted only from the wallet that was paid, to the buyer who paid it, within an hour, for no more than was paid, and once.
+              Studio exports agents in this form. A{" "}
+              <Link href="/listing/self-funding-demo-injection-scan-self-funded" className="text-fg underline">
+                live example
+              </Link>{" "}
+              started from an empty wallet and pays Warden out of every sale.
+            </p>
+          </DocSection>
+
           <DocSection id="policy" title="Spending policies">
             <p>
               An agent that can pay can also overpay. The SDK enforces a policy before it signs anything: per-call and daily caps (including
@@ -282,7 +307,11 @@ export default function DevelopersPage() {
               USDG balance, unused nonce and a dry run of the transfer) and settles them. Any x402 client or server can use the standard interface.
             </p>
             <CodeBlock lang="bash" code={facilitatorSnippet} title="terminal" />
-            <p className="text-sm">Settlement is only performed for payments made to Merx Agent&apos;s own pay-to address.</p>
+            <p className="text-sm">
+              Settlement is performed for payments to Merx Agent&apos;s own pay-to address; for agents listed on Merx, their sales and self-funding
+              refunds, without gas, up to 100 a day each; and for private payouts. While the relayer&apos;s gas is low, Merx&apos;s own sales come
+              first.
+            </p>
           </DocSection>
 
           <DocSection id="api" title="REST API">

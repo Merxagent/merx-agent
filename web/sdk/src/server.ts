@@ -5,6 +5,7 @@ import type { Network } from "./networks.ts";
 import { isPrivatePayee, privateQuote, stealthExtra, type PrivatePayee } from "./private.ts";
 import type { Address, PaymentRequired, PaymentRequirements, ResourceInfo, SettleResponse } from "./types.ts";
 import { payerOf, paymentNonceOf } from "./types.ts";
+import { refundBuyer, type SelfFunding } from "./self-funding.ts";
 import { HEADER_PAYMENT_REQUIRED, HEADER_PAYMENT_RESPONSE, HEADER_PAYMENT_SIGNATURE, HEADER_PRIVATE, X402_VERSION } from "./types.ts";
 
 export type Validation<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -31,6 +32,12 @@ export interface PaidSkill<I, O> {
    * Gets the validated input and, on the paid retry, the buyer's payload, so a quoted price can be honoured.
    */
   alternatives?: (input: I, payload: unknown) => PaymentRequirements[] | Promise<PaymentRequirements[]>;
+  /**
+   * Run as a self-funding agent: the payment settles before the handler runs, so the agent can pay for the skills it
+   * uses out of it, and a failed call is refunded from the agent's wallet. `payTo` must be the signer's own address;
+   * payments are in USDG only (no private payee, no alternatives).
+   */
+  selfFunding?: SelfFunding;
 }
 
 export const CORS_HEADERS: Record<string, string> = {
@@ -77,6 +84,33 @@ function paymentRequired(resource: ResourceInfo, accepts: PaymentRequirements[],
 // Payments currently being processed by this instance; blocks concurrent reuse of one authorization.
 const inFlight = new Set<string>();
 
+/** Settle first, then run; on failure, refund from the agent's wallet. */
+async function runSelfFunding<I, O>(skill: PaidSkill<I, O>, selfFunding: SelfFunding, input: I, payload: AnyPaymentPayload, requirements: PaymentRequirements): Promise<Response> {
+  let settlement: SettleResponse;
+  try {
+    settlement = await skill.facilitator.settle(payload, requirements);
+  } catch {
+    settlement = { success: false, errorReason: "unexpected_settle_error", transaction: "", network: requirements.network };
+  }
+  if (!settlement.success) {
+    return json(402, { error: settlement.errorReason ?? "settlement_failed" }, { [HEADER_PAYMENT_RESPONSE]: encodeHeader(settlement) });
+  }
+  const receipt = { [HEADER_PAYMENT_RESPONSE]: encodeHeader(settlement) };
+  try {
+    return json(200, await skill.handler(input), receipt);
+  } catch {
+    const buyer = payerOf(payload);
+    const refund = buyer
+      ? await refundBuyer({ selfFunding, facilitator: skill.facilitator, network: skill.network, buyer, paid: BigInt(requirements.amount), saleTransaction: settlement.transaction })
+      : { amount: "0", transaction: null, note: "The payer could not be read from the payment, so nothing could be refunded." };
+    const detail =
+      refund.transaction === null
+        ? `The skill failed after your payment settled, and the refund failed: ${refund.note} Contact the seller with transaction ${settlement.transaction}.`
+        : `The skill failed after your payment settled, so ${refund.amount} USDG was refunded to you.${refund.note ? ` ${refund.note}` : ""}`;
+    return json(500, { error: "skill_failed", detail, refund }, receipt);
+  }
+}
+
 /**
  * Handles one paid call: validate input, quote, verify, run, settle, then release the result.
  * The buyer is never charged for invalid input or a failed run, and never served without settlement.
@@ -95,6 +129,9 @@ export async function handlePaidRequest<I, O>(request: Request, skill: PaidSkill
   }
   const input = skill.validate(body);
   if (!input.ok) return json(400, { error: "invalid_input", detail: input.error });
+  if (skill.selfFunding && (isPrivatePayee(skill.payTo) || getAddress(skill.payTo) !== getAddress(skill.selfFunding.signer.address))) {
+    return json(500, { error: "seller_misconfigured", detail: "A self-funding agent must be paid at its own wallet. You were not charged." });
+  }
 
   const header = request.headers.get(HEADER_PAYMENT_SIGNATURE);
   let payload: AnyPaymentPayload | null = null;
@@ -126,7 +163,8 @@ export async function handlePaidRequest<I, O>(request: Request, skill: PaidSkill
   }
   // Other tokens are a bonus: if they cannot be priced right now, the USDG price still stands.
   let offered: PaymentRequirements[] = [requirements];
-  if (skill.alternatives) {
+  // A self-funding agent refunds in USDG, so it takes USDG only.
+  if (skill.alternatives && !skill.selfFunding) {
     try {
       offered = [requirements, ...(await skill.alternatives(input.value, payload))];
     } catch {
@@ -150,6 +188,8 @@ export async function handlePaidRequest<I, O>(request: Request, skill: PaidSkill
   try {
     const verification = await skill.facilitator.verify(payload, requirements);
     if (!verification.isValid) return paymentRequired(skill.resource, offered, verification.invalidReason ?? "invalid_payload");
+
+    if (skill.selfFunding) return await runSelfFunding(skill, skill.selfFunding, input.value, payload, requirements);
 
     let output: O;
     try {

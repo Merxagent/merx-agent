@@ -30,6 +30,8 @@ export const STOCK_MARKETS: { symbol: string; name: string; collateral: Address;
   { symbol: "TSLA", name: "Tesla", collateral: "0x322F0929c4625eD5bAd873c95208D54E1c003b2d", id: "0xe29c7d3790037800101ecbad9c45de2067698d206cbcab7c25069a9f43c9eb98" },
 ];
 export const STOCK_SYMBOLS = [...new Set(STOCK_MARKETS.map((m) => m.symbol))];
+/** A Morpho-listed market Margin trusts: the original list above, or the one refreshed from Morpho (see margin-listed.ts). */
+export type ListedStock = { symbol: string; name: string; collateral: Address; id: Hex };
 
 const MORPHO = parseAbi([
   "function idToMarketParams(bytes32 id) view returns (address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)",
@@ -107,7 +109,7 @@ async function batch(client: Reader, calls: Call[]): Promise<unknown[]> {
 }
 
 /** Reads markets' live state, with interest accrued to `now`. Ids that are not Morpho markets are left out. */
-export async function readMarkets(client: Reader, ids: Hex[], now = Math.floor(Date.now() / 1000)): Promise<MarketRead[]> {
+export async function readMarkets(client: Reader, ids: Hex[], now = Math.floor(Date.now() / 1000), listed: ListedStock[] = STOCK_MARKETS): Promise<MarketRead[]> {
   const first = await batch(
     client,
     ids.flatMap((id) => [
@@ -175,7 +177,7 @@ export async function readMarkets(client: Reader, ids: Hex[], now = Math.floor(D
     const borrowAssets = BigInt(Math.ceil(Number(state[2]) * growth));
     const supplyAssets = state[0] + (borrowAssets - state[2]);
     const lltv = Number(lltvWad) / WAD;
-    const known = STOCK_MARKETS.find((s) => s.id.toLowerCase() === id.toLowerCase());
+    const known = listed.find((s) => s.id.toLowerCase() === id.toLowerCase());
     const robinhoodToken = family.get(collateralToken.toLowerCase() as Address) ?? false;
 
     out.push({
@@ -249,11 +251,11 @@ export interface PositionPlan {
 export type PlanInput = { collateral: string; amount: number; borrow?: number; market?: Hex };
 
 /** Plans a borrow: where liquidation would start, what it costs, and how much room a fall in price leaves. */
-export async function planPosition(client: Reader, input: PlanInput, network: string): Promise<PositionPlan> {
+export async function planPosition(client: Reader, input: PlanInput, network: string, listed: ListedStock[] = STOCK_MARKETS): Promise<PositionPlan> {
   const symbol = input.collateral.toUpperCase();
-  const candidates = input.market ? [input.market] : STOCK_MARKETS.filter((m) => m.symbol === symbol).map((m) => m.id);
-  if (!candidates.length) throw new Error(`No listed market for ${input.collateral}. Supported: ${STOCK_SYMBOLS.join(", ")}`);
-  const markets = (await readMarkets(client, candidates)).filter((m): m is MarketRead & { priceUsdg: number } => m.priceUsdg !== null);
+  const candidates = input.market ? [input.market] : listed.filter((m) => m.symbol === symbol).map((m) => m.id);
+  if (!candidates.length) throw new Error(`No listed market for ${input.collateral}. Supported: ${[...new Set(listed.map((m) => m.symbol))].join(", ")}`);
+  const markets = (await readMarkets(client, candidates, undefined, listed)).filter((m): m is MarketRead & { priceUsdg: number } => m.priceUsdg !== null);
   if (!markets.length) throw new Error(input.market ? "That market id is not a Morpho market, or its oracle cannot be read" : "The oracle price of this market cannot be read right now");
   // The market with the most USDG left to lend, preferring one that can cover the borrow.
   const need = input.borrow ?? 0;
@@ -318,7 +320,7 @@ export interface BorrowPosition {
 }
 
 /** Markets where an address ever supplied collateral, from Morpho's logs, read in spans the RPC accepts. */
-async function collateralMarkets(client: Reader, owner: Address): Promise<Hex[]> {
+export async function collateralMarkets(client: Reader, owner: Address): Promise<Hex[]> {
   const latest = await client.getBlockNumber();
   const spans: [bigint, bigint][] = [];
   for (let from = BigInt(0); from <= latest; from += LOG_SPAN) spans.push([from, from + LOG_SPAN - BigInt(1) < latest ? from + LOG_SPAN - BigInt(1) : latest]);
@@ -332,12 +334,13 @@ async function collateralMarkets(client: Reader, owner: Address): Promise<Hex[]>
 }
 
 /** Every borrow position an address holds on Morpho Blue, with debt accrued to now. */
-export async function checkPositions(client: Reader, address: Address, network: string) {
-  const ids = await collateralMarkets(client, address);
+export async function checkPositions(client: Reader, address: Address, network: string, opts: { listed?: ListedStock[]; marketIds?: Hex[] } = {}) {
+  // A watcher that already knows the markets skips the log scan, which is the slow part.
+  const ids = opts.marketIds ?? (await collateralMarkets(client, address));
   const held = (await batch(client, ids.map((id) => ({ address: MORPHO_BLUE, abi: MORPHO, functionName: "position", args: [id, address] }))))
     .map((r, i) => ({ id: ids[i], position: r as readonly [bigint, bigint, bigint] | null }))
     .filter((h) => h.position && (h.position[1] > BigInt(0) || h.position[2] > BigInt(0)));
-  const markets = new Map((await readMarkets(client, held.map((h) => h.id))).map((m) => [m.id, m]));
+  const markets = new Map((await readMarkets(client, held.map((h) => h.id), undefined, opts.listed)).map((m) => [m.id, m]));
   const positions: BorrowPosition[] = [];
   for (const { id, position } of held) {
     const m = markets.get(id);

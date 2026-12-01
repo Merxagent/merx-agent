@@ -184,6 +184,65 @@ const SWARM_EXAMPLE = {
   }
 };
 
+// From a real paid call on Robinhood Chain mainnet on 2026-12-01 (tx 0x507f2ab9db60815308b968783dfc1fee87c5fced842aee266a912e55ffbb0315).
+// The secret is masked and the webhook replaced: both belong to that watch.
+const MARGIN_WATCH_EXAMPLE = {
+  "input": {
+    "address": "0xb80Ebc2e6f0aE48D801471F563526eFa47b1E236",
+    "webhook": "https://hooks.example.com/margin",
+    "alertAt": "watch",
+    "newMarkets": true
+  },
+  "output": {
+    "watchId": "8d91b817a8cea685fb41897d",
+    "secret": "<64 hex characters, shown once>",
+    "address": "0xb80Ebc2e6f0aE48D801471F563526eFa47b1E236",
+    "webhook": "https://hooks.example.com/margin",
+    "alertAt": "watch",
+    "newMarkets": true,
+    "expiresAt": "2026-12-31T10:31:30.917Z",
+    "renewed": false,
+    "positions": [
+      {
+        "symbol": "NVDA",
+        "market": "0xf5ff7d546af5e72f3912d2aa723088fd0bf66fddc158714995637714d9db6e4c",
+        "status": "safe",
+        "debtUsdg": 209628.04888,
+        "ltvPercent": 44.06,
+        "liquidationPriceUsdg": 110.4621,
+        "dropToLiquidationPercent": 29.5
+      },
+      {
+        "symbol": "GOOGL",
+        "market": "0xba01f6625137b692c5dd86afb8e654b4016d7b64e36dfca4124e84bef98bc4d2",
+        "status": "safe",
+        "debtUsdg": 10014.63173,
+        "ltvPercent": 34.88,
+        "liquidationPriceUsdg": 164.7433,
+        "dropToLiquidationPercent": 44.19
+      }
+    ],
+    "events": [
+      "margin.watch_started (sent now)",
+      "margin.alert",
+      "margin.recovered",
+      "margin.new_market"
+    ],
+    "signature": {
+      "header": "X-Merx-Signature",
+      "value": "sha256=<hex HMAC-SHA256 of the raw request body, keyed with secret>"
+    },
+    "stop": {
+      "method": "DELETE",
+      "url": "https://merxagent.com/api/margin/watch",
+      "body": {
+        "watchId": "8d91b817a8cea685fb41897d",
+        "secret": "<secret>"
+      }
+    }
+  }
+};
+
 // From a real X Pulse run on 2026-11-29.
 const X_PULSE_EXAMPLE = {
   input: { query: "ethereum", days: 2, limit: 3 },
@@ -1627,9 +1686,9 @@ export const agents: Agent[] = [
     id: "margin",
     name: "Margin",
     category: "On-chain",
-    tagline: "Explains loans against Robinhood stock tokens on Morpho before and after you borrow.",
+    tagline: "Explains loans against Robinhood stock tokens on Morpho before and after you borrow, and warns you before liquidation.",
     description:
-      "Margin reads Morpho Blue on Robinhood Chain and works out what a USDG loan against a Robinhood stock token really means: the price at which it would be liquidated, how far the stock can fall first, what the loan costs, and how much room a fall in price leaves. It only reads the chain and does the arithmetic; it never moves funds, never builds a transaction and never says whether to borrow. Collateral is checked on chain, so a look-alike token never passes for a real Robinhood stock token.",
+      "Margin reads Morpho Blue on Robinhood Chain and works out what a USDG loan against a Robinhood stock token really means: the price at which it would be liquidated, how far the stock can fall first, what the loan costs, and how much room a fall in price leaves. It can also watch an address and post a signed alert to a webhook when a loan gets close to liquidation, and when Morpho lists a new stock market. It only reads the chain and does the arithmetic; it never moves funds, never builds a transaction and never says whether to borrow. Collateral is checked on chain, so a look-alike token never passes for a real Robinhood stock token, and a market counts only when Morpho lists it and the chain confirms it.",
     skills: [
       {
         id: "position-plan",
@@ -1639,7 +1698,7 @@ export const agents: Agent[] = [
         price: { amount: 0.01, token: "USDG" },
         unit: "call",
         input: {
-          collateral: "string (a stock symbol: AAPL, GOOGL, META, NVDA, SPCX, SPY or TSLA)",
+          collateral: "string (a stock symbol with a Morpho-listed USDG market: see /api/v1/margin/markets)",
           amount: "number (stock tokens you would supply as collateral)",
           borrow: "number (optional: USDG you would borrow)",
           market: "string (optional: a Morpho market id, to plan on that market instead)",
@@ -1902,6 +1961,31 @@ export const agents: Agent[] = [
             "ai": null
           },
         },
+      },
+      {
+        id: "position-watch",
+        name: "Position Watch",
+        summary: "Watches an address's Morpho loans for 30 days and posts a signed alert to your webhook when one gets close to liquidation, gets worse, stays critical or recovers; optionally also when Morpho lists a new stock market.",
+        category: "On-chain",
+        price: { amount: 0.05, token: "USDG" },
+        unit: "call",
+        input: {
+          address: "string (the borrower's 0x address)",
+          webhook: "string (an https:// URL that answers 2xx; Slack and Discord webhook URLs work as they are)",
+          alertAt: 'optional "watch" (75% of the way to liquidation) or "at_risk" (90%, the default)',
+          newMarkets: "optional boolean (also post when Morpho lists a new stock market; default false)",
+        },
+        output: {
+          watchId: "string",
+          secret: "string (64 hex characters, shown once: signs every event and stops the watch)",
+          expiresAt: "ISO date (30 days; buying again for the same address and webhook adds 30 days)",
+          renewed: "boolean",
+          positions: "{ symbol, market, status, debtUsdg, ltvPercent, liquidationPriceUsdg, dropToLiquidationPercent }[] (open loans now)",
+          events: "string[] (margin.watch_started, margin.alert, margin.recovered, margin.new_market)",
+          signature: "{ header: X-Merx-Signature, value: sha256=<HMAC-SHA256 of the raw body, keyed with secret> }",
+          stop: "{ method: DELETE, url, body: { watchId, secret } }",
+        },
+        example: MARGIN_WATCH_EXAMPLE,
       },
     ],
   },

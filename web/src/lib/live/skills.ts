@@ -2,7 +2,10 @@
 
 import type { Address, Hex, PublicClient } from "viem";
 import { priorsCredit, type CreditRecord } from "./priors.ts";
-import { beaconOf, checkPositions, parseMarketId, parseOwner, planPosition, STOCK_SYMBOLS, type Reader as MarginReader } from "./margin.ts";
+import { beaconOf, checkPositions, collateralMarkets, parseMarketId, parseOwner, planPosition, type Reader as MarginReader } from "./margin.ts";
+import { currentMarkets, loadMarkets } from "../margin-listed.ts";
+import { parseWebhook, startWatch, watchSecret, WATCH_DAYS, type AlertAt } from "../margin-watch.ts";
+import { SITE_URL } from "../site.ts";
 import { parseDexScreener, tokenDueDiligence, tokenMetadata } from "./swarm.ts";
 import { fetchJson } from "./net.ts";
 import { chainSnapshot, parseAddress, profileWallet, type ChainReads } from "./chain-reads.ts";
@@ -64,6 +67,8 @@ export interface LiveSkill<I = unknown, O = unknown> {
   run(input: I, ctx: LiveContext): Promise<O>;
   /** Answered by an AI model with no rules fallback, so it cannot run in a buyer's private mode. */
   needsAi?: boolean;
+  /** Sets up something that lasts (a subscription), so it only runs as a paid call: no free trial and no Studio step. */
+  paidOnly?: boolean;
 }
 
 /** The same context with Claude on the free-call budget: trials and Studio test runs never spend the paid budget. */
@@ -476,7 +481,8 @@ const positionPlan: LiveSkill<{ collateral: string; amount: number; borrow?: num
     const market = input.market === undefined ? undefined : parseMarketId(input.market);
     if (market === null) return { ok: false, error: "market must be a 32-byte Morpho market id" };
     const collateral = typeof input.collateral === "string" ? input.collateral.trim().toUpperCase() : "";
-    if (!market && !STOCK_SYMBOLS.includes(collateral)) return { ok: false, error: `collateral must be one of ${STOCK_SYMBOLS.join(", ")}, or pass a market id` };
+    const symbols = [...new Set(currentMarkets().map((m) => m.symbol))];
+    if (!market && !symbols.includes(collateral)) return { ok: false, error: `collateral must be one of ${symbols.join(", ")}, or pass a market id` };
     const amount = Number(input.amount);
     if (!(Number.isFinite(amount) && amount > 0 && amount <= 1e9)) return { ok: false, error: "amount must be the number of stock tokens, above 0" };
     const borrow = input.borrow === undefined ? undefined : Number(input.borrow);
@@ -484,7 +490,7 @@ const positionPlan: LiveSkill<{ collateral: string; amount: number; borrow?: num
     return { ok: true, value: { collateral: collateral || "MARKET", amount, ...(borrow !== undefined ? { borrow } : {}), ...(market ? { market } : {}) } };
   },
   async run(input, ctx) {
-    return hybridMarginPlan(await planPosition(ctx.client as unknown as MarginReader, input, ctx.network), ctx.ai);
+    return hybridMarginPlan(await planPosition(ctx.client as unknown as MarginReader, input, ctx.network, await loadMarkets()), ctx.ai);
   },
 };
 
@@ -497,7 +503,49 @@ const positionCheck: LiveSkill<{ address: `0x${string}` }> = {
     return address ? { ok: true, value: { address } } : { ok: false, error: "address must be a 0x address" };
   },
   async run({ address }, ctx) {
-    return hybridMarginCheck(await checkPositions(ctx.client as unknown as MarginReader, address, ctx.network), ctx.ai);
+    return hybridMarginCheck(await checkPositions(ctx.client as unknown as MarginReader, address, ctx.network, { listed: await loadMarkets() }), ctx.ai);
+  },
+};
+
+const positionWatch: LiveSkill<{ address: `0x${string}`; webhook: string; alertAt: AlertAt; newMarkets: boolean }> = {
+  key: "margin/position-watch",
+  price: "0.05",
+  paidOnly: true,
+  description: `Watches an address's Morpho Blue loans for ${WATCH_DAYS} days and posts a signed alert to your webhook when one gets close to liquidation, gets worse, stays critical, or recovers; optionally also when Morpho lists a new stock market.`,
+  validate(input) {
+    if (!isObject(input)) return { ok: false, error: "input must be an object" };
+    const address = parseOwner(input.address);
+    if (!address) return { ok: false, error: "address must be a 0x address" };
+    const webhook = parseWebhook(input.webhook);
+    if (!webhook) return { ok: false, error: "webhook must be an https:// URL of at most 500 characters" };
+    const alertAt = input.alertAt === undefined ? "at_risk" : input.alertAt;
+    if (alertAt !== "watch" && alertAt !== "at_risk") return { ok: false, error: 'alertAt must be "watch" (75% of the way to liquidation) or "at_risk" (90%)' };
+    if (input.newMarkets !== undefined && typeof input.newMarkets !== "boolean") return { ok: false, error: "newMarkets must be true or false" };
+    return { ok: true, value: { address, webhook, alertAt, newMarkets: input.newMarkets === true } };
+  },
+  async run(input, ctx) {
+    const client = ctx.client as unknown as MarginReader;
+    // Fails before anything is stored when watches cannot be signed, so nobody pays for one that cannot work.
+    watchSecret("check");
+    const marketIds = await collateralMarkets(client, input.address);
+    const check = await checkPositions(client, input.address, ctx.network, { listed: await loadMarkets(), marketIds });
+    const { watch, renewed } = await startWatch(input, check.positions, marketIds, { fetch });
+    return {
+      watchId: watch.id,
+      secret: watchSecret(watch.id),
+      address: watch.address,
+      webhook: watch.webhook,
+      alertAt: watch.alertAt,
+      newMarkets: watch.newMarkets,
+      expiresAt: new Date(watch.expiresAt).toISOString(),
+      renewed,
+      positions: check.positions
+        .filter((p) => p.status !== "no_debt")
+        .map((p) => ({ symbol: p.market.collateral.symbol, market: p.market.id, status: p.status, debtUsdg: p.debtUsdg, ltvPercent: p.ltvPercent, liquidationPriceUsdg: p.liquidationPriceUsdg, dropToLiquidationPercent: p.dropToLiquidationPercent })),
+      events: ["margin.watch_started (sent now)", "margin.alert", "margin.recovered", ...(watch.newMarkets ? ["margin.new_market"] : [])],
+      signature: { header: "X-Merx-Signature", value: "sha256=<hex HMAC-SHA256 of the raw request body, keyed with secret>" },
+      stop: { method: "DELETE", url: `${SITE_URL}/api/margin/watch`, body: { watchId: watch.id, secret: "<secret>" } },
+    };
   },
 };
 
@@ -556,6 +604,7 @@ export const LIVE_SKILLS: Record<string, LiveSkill<never, unknown>> = Object.fro
     xPulseSkill,
     positionPlan,
     positionCheck,
+    positionWatch,
     tokenReport,
   ].map((s) => [s.key, s as unknown as LiveSkill<never, unknown>]),
 );

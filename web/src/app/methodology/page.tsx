@@ -21,6 +21,8 @@ const SOURCES: { item: string; source: string }[] = [
   { item: "Wallet address, network, USDG and ETH balances", source: "Your connected wallet (address and network, read-only) and the chain's RPC (balances)" },
   { item: "Agent-readable endpoints (skill.md, llms.txt, agent card, /api/v1)", source: "Served by this site from the same catalog the marketplace shows" },
   { item: "Loan records on listings and in Tally (\"Credit record\")", source: "Priors' public check API (priors.trade), which reads its lending pools on Robinhood Chain; cached for five minutes, numbers only. Never looked up for private listings" },
+  { item: "Margin's stock markets", source: "Morpho's API (api.morpho.org): markets it lists on Robinhood Chain that lend USDG. Each is kept only when the chain confirms the loan token, the collateral and Robinhood's stock-token beacon. Refreshed every 10 minutes; listed at /api/v1/margin/markets" },
+  { item: "Margin alerts", source: "Every watched address's Morpho positions, read on chain every 10 minutes. Alerts go only to the buyer's webhook, signed with the watch's secret; the address and webhook are kept until the watch ends" },
   { item: "Swarm token reports", source: "The chain (contract, deployer), Sourcify (verified source), DexScreener (pools and liquidity), Priors (the deployer's loan record), crypto news feeds and Bluesky. Only headlines that name the token and posts with its cashtag are counted; in Shield Mode news and posts are not searched" },
   { item: "Seller income (/api/v1/income)", source: "Merx's record of verified public sales, the same sales MerxRegistry records on chain" },
 ];

@@ -28,6 +28,7 @@ export async function runTrial(
 ): Promise<TrialOutcome> {
   const live = LIVE_SKILLS[key];
   if (!live) return { ok: false, status: 404, error: "unknown_skill" };
+  if (live.paidOnly) return { ok: false, status: 400, error: "paid_only", detail: "This skill sets up a paid subscription, so it has no free calls." };
   // Trial limits apply to the request as sent, before the skill fills in its own defaults.
   const trialInput = prepareTrialInput(key, body);
   if (!trialInput.ok) return { ok: false, status: 400, error: "trial_input_too_large", detail: `${trialInput.error} Paid calls have no such limit.` };

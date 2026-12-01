@@ -75,6 +75,17 @@ export function openApiDocument() {
           responses: { "200": json(ref("Reputation")), "400": json(ref("Error")) },
         },
       },
+      "/api/v1/margin/markets": {
+        get: { tags: ["Data"], summary: "The Morpho-listed USDG markets for Robinhood stock tokens that Margin uses, each confirmed on chain, with the date Merx first saw it listed", responses: { "200": json({ type: "object" }) } },
+      },
+      "/api/margin/watch": {
+        delete: {
+          tags: ["Paid skills"],
+          summary: "Stop a Margin watch with its id and secret",
+          requestBody: body({ type: "object", required: ["watchId", "secret"], properties: { watchId: { type: "string" }, secret: { type: "string" } } }, "The watch's id and the secret given when it was bought"),
+          responses: { "200": json({ type: "object" }), "400": json(ref("Error")), "404": json(ref("Error")) },
+        },
+      },
       "/api/erc8004/agent-wallet": {
         get: { tags: ["Data"], summary: "The ERC-8004 payment wallet of each Merx house agent", responses: { "200": json({ type: "object" }) } },
       },

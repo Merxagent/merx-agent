@@ -15,7 +15,8 @@ export const studioSaveLimiter = new TrialLimiter(10, 300);
 /** Every live skill in the market, as Studio sees it: price, input fields and output fields. */
 export const STUDIO_SKILLS: Record<string, SkillSpec> = Object.fromEntries(
   Object.keys(LIVE_SKILLS)
-    .filter((key) => skillByKey[key])
+    // Paid-only skills set up subscriptions with a secret for the buyer, which has no place inside an agent's steps.
+    .filter((key) => skillByKey[key] && !LIVE_SKILLS[key].paidOnly)
     .map((key) => [key, { price: skillByKey[key].price.amount, input: skillByKey[key].input, output: skillByKey[key].output }]),
 );
 
@@ -24,6 +25,7 @@ export function studioSkillRunner(context: () => LiveContext) {
   return async (key: string, input: Record<string, unknown>) => {
     const live = LIVE_SKILLS[key];
     if (!live) throw new Error("This skill is not live right now.");
+    if (live.paidOnly) throw new Error("This skill only runs as a paid call.");
     // Text handed on from an earlier step is often long; a test run trims it to the free-call size instead of failing.
     const trimmed = typeof input.text === "string" && input.text.length > TRIAL_MAX_TEXT ? { ...input, text: input.text.slice(0, TRIAL_MAX_TEXT) } : input;
     const small = prepareTrialInput(key, trimmed);
@@ -43,6 +45,7 @@ export function studioPaidRunner(context: () => LiveContext) {
   return async (key: string, input: Record<string, unknown>) => {
     const live = LIVE_SKILLS[key];
     if (!live) throw new Error("This skill is not live right now.");
+    if (live.paidOnly) throw new Error("This skill only runs as a paid call.");
     const valid = live.validate(input);
     if (!valid.ok) throw new Error(`Input not accepted: ${valid.error}`);
     return live.run(valid.value as never, context());

@@ -1,5 +1,6 @@
 import { checkSkills, recordSample } from "@/lib/health";
 import { recheckListings } from "@/lib/listings";
+import { marginJob } from "@/lib/margin-job";
 import { syncOnchain } from "@/lib/onchain";
 import { getRuntime, liveStatus } from "@/lib/live/runtime";
 import { SITE_URL } from "@/lib/site";
@@ -26,5 +27,7 @@ export async function GET(request: Request) {
   const listings = recorded ? await recheckListings().catch(() => null) : null;
   // The public on-chain record (MerxRegistry and private-sale announcements) is written on the same schedule.
   const onchain = recorded ? await syncOnchain().catch((e: Error) => ({ error: e.message })) : null;
-  return Response.json({ recorded, results, listings, onchain }, { headers: { "cache-control": "no-store" } });
+  // Margin: new Morpho-listed stock markets, and alerts for watched loans.
+  const margin = recorded ? await marginJob().catch((e: Error) => ({ error: e.message })) : null;
+  return Response.json({ recorded, results, listings, onchain, margin }, { headers: { "cache-control": "no-store" } });
 }

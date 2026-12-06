@@ -1,8 +1,9 @@
 // Server side of the MERX holder benefits. Everything here is inert until NEXT_PUBLIC_MERX_TOKEN_ADDRESS is set:
 // balances read as zero, nobody gets a holder allowance and every seller is on the standard tier.
 
-import { formatUnits, getAddress, isAddress, parseAbi, recoverMessageAddress, type Address, type Hex } from "viem";
+import { formatUnits, getAddress, isAddress, isHex, parseAbi, type Address, type Hex } from "viem";
 import { aiAllowance, holderPassMessage, sellerTier, utcDay, type SellerTier } from "./merx-terms.ts";
+import { signedBy, type MessageVerifier } from "./wallet-signature.ts";
 
 const ERC20 = parseAbi(["function balanceOf(address) view returns (uint256)", "function decimals() view returns (uint8)"]);
 const CACHE_MS = 60_000;
@@ -62,9 +63,29 @@ export interface HolderPass {
   signature: string;
 }
 
-/** The wallet a pass proves, or null when it is malformed, for another day, or signed by someone else. */
-export async function verifyHolderPass(raw: string | null, now = Date.now()): Promise<Address | null> {
+/**
+ * The wallet a pass proves, or null when it is malformed, for another day, or signed by someone else. With a verifier,
+ * a contract wallet's pass (EIP-1271, ERC-6492) is accepted too.
+ */
+export async function verifyHolderPass(raw: string | null, now = Date.now(), verifier?: MessageVerifier | null): Promise<Address | null> {
   if (!raw) return null;
+  // A pass is sent with every call; remembering the valid ones keeps a contract wallet's check to one RPC call a day.
+  // A refusal is not remembered, since it may come from a failed RPC call.
+  const day = utcDay(now);
+  const known = passCache.get(raw);
+  if (known && known.day === day) return known.wallet;
+  const wallet = await checkHolderPass(raw, now, verifier);
+  if (wallet) {
+    if (passCache.size >= PASS_CACHE_SIZE) passCache.clear();
+    passCache.set(raw, { day, wallet });
+  }
+  return wallet;
+}
+
+const PASS_CACHE_SIZE = 2_000;
+const passCache = new Map<string, { day: string; wallet: Address }>();
+
+async function checkHolderPass(raw: string, now: number, verifier?: MessageVerifier | null): Promise<Address | null> {
   let pass: HolderPass;
   try {
     pass = JSON.parse(Buffer.from(raw, "base64").toString("utf8"));
@@ -72,12 +93,9 @@ export async function verifyHolderPass(raw: string | null, now = Date.now()): Pr
     return null;
   }
   if (!pass || typeof pass.address !== "string" || !isAddress(pass.address) || pass.day !== utcDay(now) || typeof pass.signature !== "string") return null;
-  try {
-    const signer = await recoverMessageAddress({ message: holderPassMessage(getAddress(pass.address), pass.day), signature: pass.signature as Hex });
-    return signer === getAddress(pass.address) ? signer : null;
-  } catch {
-    return null;
-  }
+  const wallet = getAddress(pass.address);
+  if (!isHex(pass.signature)) return null;
+  return (await signedBy(wallet, holderPassMessage(wallet, pass.day), pass.signature as Hex, verifier)) ? wallet : null;
 }
 
 // ---------- Daily counters with a limit that can differ per key ----------

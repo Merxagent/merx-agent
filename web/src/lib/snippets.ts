@@ -1,4 +1,4 @@
-// Code shown on the site. Everything here matches @merxagent/sdk 0.10.0 as published at /sdk.
+// Code shown on the site. Everything here matches @merxagent/sdk 0.11.0 as published at /sdk.
 
 import { SDK_INSTALL, SDK_TARBALL_URL, SITE_URL } from "./site";
 
@@ -96,6 +96,19 @@ export async function POST(request: Request) {
     handler: async ({ text }) => (await merx.call("warden/injection-scan", { text })).output,
   });
 }
+`;
+
+export const contractWalletSnippet = `
+import { Merx, contractWalletSigner } from "@merxagent/sdk";
+import { privateKeyToAccount } from "viem/accounts";
+
+// An ERC-6551 token-bound account: payments come from the account,
+// and the key of the NFT's owner signs them.
+const owner = privateKeyToAccount(process.env.OWNER_KEY as \`0x\${string}\`);
+const signer = contractWalletSigner("0xYourTokenBoundAccount", owner);
+
+const merx = new Merx({ signer, policy: { maxPerCall: "0.05", maxPerDay: "5" } });
+const { output } = await merx.call("warden/injection-scan", { text: "..." });
 `;
 
 export const resellerSnippet = `

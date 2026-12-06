@@ -21,7 +21,7 @@ export function OPTIONS() {
 /** The holder behind a request and their allowance today, or null when there is no valid pass or no token yet. */
 async function holderOf(request: Request) {
   if (!merxToken()) return null;
-  const wallet = await verifyHolderPass(request.headers.get(PASS_HEADER));
+  const wallet = await verifyHolderPass(request.headers.get(PASS_HEADER), Date.now(), getRuntime().client);
   if (!wallet) return null;
   const allowance = await holderAllowance(wallet);
   return { key: wallet.toLowerCase(), allowance, remaining: holderCalls.remaining(wallet.toLowerCase(), allowance) };

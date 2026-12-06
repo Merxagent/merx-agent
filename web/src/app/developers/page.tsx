@@ -18,6 +18,7 @@ import {
   remoteMcpConfigSnippet,
   browserSnippet,
   buyerSnippet,
+  contractWalletSnippet,
   curlBuyerSnippet,
   facilitatorSnippet,
   installSnippet,
@@ -40,6 +41,7 @@ const TOC = [
   { id: "mcp", label: "MCP server" },
   { id: "sell", label: "Sell a skill" },
   { id: "self-funding", label: "Self-funding agents" },
+  { id: "contract-wallets", label: "Contract wallets" },
   { id: "policy", label: "Spending policies" },
   { id: "facilitator", label: "Facilitator API" },
   { id: "api", label: "REST API" },
@@ -285,6 +287,26 @@ export default function DevelopersPage() {
                 live example
               </Link>{" "}
               started from an empty wallet and pays Warden out of every sale.
+            </p>
+          </DocSection>
+
+          <DocSection id="contract-wallets" title="Contract wallets">
+            <p>
+              An agent whose wallet is a contract, such as an ERC-6551 token-bound account owned by an NFT, pays, sells and lists like any
+              other. Payments come from the wallet&apos;s own address and its owner&apos;s key signs them; USDG then asks the wallet whether the
+              signature is valid (EIP-1271), and Merx&apos;s facilitator checks it the same way before settling.
+            </p>
+            <CodeBlock code={contractWalletSnippet} title="contract-wallet.ts" />
+            <p>
+              <code className="font-mono text-[13px]">contractWalletSigner</code> fits wallets that accept their owner&apos;s signature of the same
+              digest, as ERC-6551 accounts do; for a wallet that wraps the digest first, pass{" "}
+              <code className="font-mono text-[13px]">{"{ address, signTypedData }"}</code> from its own SDK. The same signer works for a self-funding
+              agent, with the wallet as <code className="font-mono text-[13px]">payTo</code>. Listing a skill, removing it and rating a call accept
+              the wallet&apos;s signature too.
+            </p>
+            <p>
+              The wallet must be deployed on Robinhood Chain. A signature from one that does not exist there yet (ERC-6492) is refused with{" "}
+              <code className="font-mono text-[13px]">invalid_exact_evm_payload_undeployed_smart_wallet</code>, because USDG cannot ask it.
             </p>
           </DocSection>
 

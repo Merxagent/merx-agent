@@ -1,4 +1,5 @@
 import { activeListings, removeListing, submitListing, type Submission } from "@/lib/listings";
+import { getRuntime } from "@/lib/live/runtime";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -24,7 +25,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const sub = await body<Submission>(request);
   if (sub instanceof Response) return sub;
-  const r = await submitListing(sub).catch((e: Error) => ({ ok: false as const, error: e.message || "store_unavailable" }));
+  const r = await submitListing(sub, { verifier: getRuntime().client }).catch((e: Error) => ({ ok: false as const, error: e.message || "store_unavailable" }));
   return r.ok ? Response.json({ ok: true, listing: r.listing }, { headers }) : Response.json({ error: r.error }, { status: 400, headers });
 }
 
@@ -32,6 +33,6 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const b = await body<{ id: string; issued: string; signature: string }>(request, 2_048);
   if (b instanceof Response) return b;
-  const r = await removeListing(String(b.id ?? ""), String(b.issued ?? ""), String(b.signature ?? "")).catch((e: Error) => ({ ok: false as const, error: e.message }));
+  const r = await removeListing(String(b.id ?? ""), String(b.issued ?? ""), String(b.signature ?? ""), Date.now(), getRuntime().client).catch((e: Error) => ({ ok: false as const, error: e.message }));
   return r.ok ? Response.json({ ok: true }, { headers }) : Response.json({ error: r.error }, { status: 400, headers });
 }

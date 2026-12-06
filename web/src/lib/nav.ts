@@ -84,7 +84,7 @@ export const NAV: NavItem[] = [
         ],
       },
     ],
-    feature: { href: "/sdk", eyebrow: `SDK ${SDK_VERSION}`, title: "What's new in the SDK", body: "Rank skills by accuracy or seller reputation, and verify Margin alerts." },
+    feature: { href: "/sdk", eyebrow: `SDK ${SDK_VERSION}`, title: "What's new in the SDK", body: "Pay, sell and list from a contract wallet, such as an ERC-6551 token-bound account." },
   },
   {
     key: "resources",

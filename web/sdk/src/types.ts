@@ -106,6 +106,7 @@ export type X402ErrorCode =
   | "invalid_exact_evm_payload_authorization_valid_before"
   | "invalid_exact_evm_payload_authorization_value_mismatch"
   | "invalid_exact_evm_payload_signature"
+  | "invalid_exact_evm_payload_undeployed_smart_wallet"
   | "invalid_exact_evm_payload_recipient_mismatch"
   | "invalid_network"
   | "invalid_payload"

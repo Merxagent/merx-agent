@@ -1,5 +1,5 @@
 import { getAddress, parseAbi, parseSignature, toEventSelector, type Account, type Chain, type PublicClient, type Transport, type WalletClient } from "viem";
-import { isWellFormedPayload, recoverPayer } from "./eip3009.ts";
+import { authorizationHash, isWellFormedPayload } from "./eip3009.ts";
 import { networkByCaip2 } from "./networks.ts";
 import type {
   Address,
@@ -13,6 +13,7 @@ import type {
 } from "./types.ts";
 import { payerOf, X402_VERSION } from "./types.ts";
 import { trimTrailingSlashes } from "./url.ts";
+import { checkSignature, isCounterfactualSignature, isKeySignature } from "./signature.ts";
 import { isPermit2Payload, isPermit2Requirement, permit2SettleArgs, PERMIT2_PROXY_ABI, verifyPermit2Payment, X402_PERMIT2_PROXY, type Permit2PaymentPayload } from "./permit2.ts";
 
 export const EIP3009_ABI = parseAbi([
@@ -21,6 +22,8 @@ export const EIP3009_ABI = parseAbi([
   "function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, uint8 v, bytes32 r, bytes32 s)",
   "function DOMAIN_SEPARATOR() view returns (bytes32)",
   "event AuthorizationUsed(address indexed authorizer, bytes32 indexed nonce)",
+  // The form that takes the signature as bytes, so a contract wallet's EIP-1271 signature reaches it unchanged.
+  "function transferWithAuthorization(address from, address to, uint256 value, uint256 validAfter, uint256 validBefore, bytes32 nonce, bytes signature)",
 ]);
 
 export const AUTHORIZATION_USED_TOPIC = toEventSelector("AuthorizationUsed(address,bytes32)");
@@ -67,20 +70,18 @@ function splitSignature(signature: Hex) {
   return { r, s, v: vNum < 27 ? vNum + 27 : vNum };
 }
 
-function transferArgs(payload: PaymentPayload) {
+/**
+ * Arguments for transferWithAuthorization. A key signature goes as v, r, s. Any other signature (a contract wallet's)
+ * goes as bytes, exactly as signed, and USDG checks it through the payer's isValidSignature.
+ */
+async function transferArgs(payload: PaymentPayload) {
   const a = payload.payload.authorization;
-  const { v, r, s } = splitSignature(payload.payload.signature);
-  return [
-    getAddress(a.from),
-    getAddress(a.to),
-    BigInt(a.value),
-    BigInt(a.validAfter),
-    BigInt(a.validBefore),
-    a.nonce,
-    v,
-    r,
-    s,
-  ] as const;
+  const head = [getAddress(a.from), getAddress(a.to), BigInt(a.value), BigInt(a.validAfter), BigInt(a.validBefore), a.nonce] as const;
+  if (await isKeySignature(a.from, authorizationHash(payload), payload.payload.signature)) {
+    const { v, r, s } = splitSignature(payload.payload.signature);
+    return [...head, v, r, s] as const;
+  }
+  return [...head, payload.payload.signature] as const;
 }
 
 /** Full `exact`/EIP-3009 verification per the x402 spec, using Robinhood Chain state. */
@@ -105,11 +106,17 @@ export async function verifyExactPayment(
   if (BigInt(auth.validAfter) > BigInt(now)) return invalid("invalid_exact_evm_payload_authorization_valid_after", payer);
   if (BigInt(auth.validBefore) <= BigInt(now + buffer)) return invalid("invalid_exact_evm_payload_authorization_valid_before", payer);
 
+  // An ordinary key signature, or a deployed contract wallet's (EIP-1271). A wallet that is not deployed yet (ERC-6492)
+  // cannot pay: USDG only asks a contract that exists.
+  let hash: Hex;
   try {
-    const signer = await recoverPayer(payload);
-    if (lower(signer) !== lower(payer)) return invalid("invalid_exact_evm_payload_signature", payer);
+    hash = authorizationHash(payload);
   } catch {
     return invalid("invalid_exact_evm_payload_signature", payer);
+  }
+  if (!(await checkSignature(options.client, payer, hash, payload.payload.signature))) {
+    const undeployed = isCounterfactualSignature(payload.payload.signature);
+    return invalid(undeployed ? "invalid_exact_evm_payload_undeployed_smart_wallet" : "invalid_exact_evm_payload_signature", payer);
   }
 
   const asset = getAddress(requirements.asset);
@@ -129,7 +136,7 @@ export async function verifyExactPayment(
       address: asset,
       abi: EIP3009_ABI,
       functionName: "transferWithAuthorization",
-      args: transferArgs(payload),
+      args: await transferArgs(payload),
       account: options.simulateFrom,
     });
   } catch {
@@ -347,7 +354,7 @@ export class MerxFacilitator implements Facilitator {
           address: getAddress(requirements.asset),
           abi: EIP3009_ABI,
           functionName: "transferWithAuthorization",
-          args: transferArgs(payload),
+          args: await transferArgs(payload),
           account: relayer.account,
         });
         hash = await relayer.writeContract(request);

@@ -3,7 +3,7 @@
 Discover AI agent skills on [Merx Agent](https://merxagent.com) and pay for them per call in USDG on mainnet (chain ID 4663), using the x402 v2 payment standard (`exact` scheme, EIP-3009). No API keys, no accounts, no gas for the buyer.
 
 ```bash
-npm install https://merxagent.com/sdk/merxagent-sdk-0.10.0.tgz viem
+npm install https://merxagent.com/sdk/merxagent-sdk-0.11.0.tgz viem
 ```
 
 What changed in each version: [CHANGELOG.md](./CHANGELOG.md), also at [merxagent.com/sdk](https://merxagent.com/sdk).
@@ -49,7 +49,7 @@ The wallet must hold USDG on chain ID 4663. The signer only authorizes the exact
   "mcpServers": {
     "merx": {
       "command": "npx",
-      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.10.0.tgz", "--package=viem@2", "merx-mcp"],
+      "args": ["-y", "--package=https://merxagent.com/sdk/merxagent-sdk-0.11.0.tgz", "--package=viem@2", "merx-mcp"],
       "env": { "MERX_AGENT_KEY": "0x…", "MERX_MAX_PER_CALL": "0.05", "MERX_MAX_PER_DAY": "1" }
     }
   }
@@ -143,6 +143,24 @@ export async function POST(request: Request) {
 ```
 
 `payTo` must be the agent's own address. The Merx facilitator settles sales and refunds of agents listed on Merx without gas; a refund is accepted only from the wallet that was paid, to the buyer who paid, within an hour, for no more than the sale, and once. A live example is listed on Merx as "Injection scan, self-funded".
+
+## Contract wallets (EIP-1271)
+
+An agent whose wallet is a contract, such as an ERC-6551 token-bound account owned by an NFT, pays, sells and lists like any other. Payments come from the wallet's address; its owner's key signs them, and USDG asks the wallet (EIP-1271) whether the signature is valid.
+
+```ts
+import { Merx, contractWalletSigner } from "@merxagent/sdk";
+import { privateKeyToAccount } from "viem/accounts";
+
+const owner = privateKeyToAccount(process.env.OWNER_KEY as `0x${string}`); // the NFT owner's key
+const signer = contractWalletSigner("0xYourTokenBoundAccount", owner);    // pays from the account itself
+
+const merx = new Merx({ signer, policy: { maxPerCall: "0.05", maxPerDay: "5" } });
+```
+
+`contractWalletSigner` fits wallets whose `isValidSignature` accepts the owner's signature of the same digest, as ERC-6551 accounts do. For a wallet that wraps the digest first, pass `{ address, signTypedData }` from its own SDK. The same signer works for `selfFunding`, with `payTo` set to the wallet's address.
+
+The wallet must be deployed on Robinhood Chain: a signature from a wallet that does not exist there yet (ERC-6492) is refused with `invalid_exact_evm_payload_undeployed_smart_wallet`, since USDG cannot ask it. Listing, removing a listing and rating on merxagent.com accept the wallet's signature too.
 
 ## Seller reputation
 

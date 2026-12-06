@@ -1,10 +1,11 @@
 // Ratings that only paying buyers can leave. A rating names a settlement transaction; it is accepted only when that
 // transaction moved the skill's exact price in USDG from the signer to Merx Agent's pay-to address.
 
-import { decodeEventLog, erc20Abi, getAddress, isHex, recoverMessageAddress, type Address, type Hex, type PublicClient } from "viem";
+import { decodeEventLog, erc20Abi, getAddress, isHex, type Address, type Hex, type PublicClient } from "viem";
 import { skillByKey } from "./data.ts";
 import { cleanComment, ratingMessage } from "./rating-message.ts";
 import { readJson, updateDoc } from "./store.ts";
+import { keySigner, signedBy } from "./wallet-signature.ts";
 
 export { cleanComment, MAX_COMMENT, ratingMessage } from "./rating-message.ts";
 const KEEP_PER_AGENT = 500;
@@ -29,7 +30,8 @@ export interface RatingInput {
 
 export const ratingsPath = (agentId: string) => `ratings/${agentId}.json`;
 
-type Reader = Pick<PublicClient, "getTransactionReceipt">;
+/** Reads the receipt; verifyMessage, when given, also accepts ratings signed by a contract wallet (EIP-1271). */
+type Reader = Pick<PublicClient, "getTransactionReceipt"> & Partial<Pick<PublicClient, "verifyMessage">>;
 
 export async function verifyRating(input: RatingInput, payTo: Address | null, client: Reader): Promise<{ ok: true; rating: Rating } | { ok: false; error: string }> {
   const skill = skillByKey[input.skill];
@@ -40,12 +42,9 @@ export async function verifyRating(input: RatingInput, payTo: Address | null, cl
   if (typeof input.signature !== "string" || !isHex(input.signature)) return { ok: false, error: "signature is required" };
   const comment = cleanComment(input.comment);
 
-  let rater: Address;
-  try {
-    rater = await recoverMessageAddress({ message: ratingMessage({ ...input, comment }), signature: input.signature as Hex });
-  } catch {
-    return { ok: false, error: "invalid_signature" };
-  }
+  const message = ratingMessage({ ...input, comment });
+  const signature = input.signature as Hex;
+  const key = await keySigner(message, signature);
 
   let receipt;
   try {
@@ -56,16 +55,29 @@ export async function verifyRating(input: RatingInput, payTo: Address | null, cl
   if (receipt.status !== "success") return { ok: false, error: "transaction_failed" };
 
   const price = BigInt(Math.round(skill.price.amount * 1e6));
-  const paid = receipt.logs.some((log) => {
-    if (log.address.toLowerCase() !== USDG.toLowerCase()) return false;
+  // Who paid this skill's price to Merx in this transaction.
+  const payers = new Set<Address>();
+  for (const log of receipt.logs) {
+    if (log.address.toLowerCase() !== USDG.toLowerCase()) continue;
     try {
       const e = decodeEventLog({ abi: erc20Abi, data: log.data, topics: log.topics });
-      return e.eventName === "Transfer" && getAddress(e.args.from) === rater && getAddress(e.args.to) === getAddress(payTo) && e.args.value === price;
+      if (e.eventName === "Transfer" && getAddress(e.args.to) === getAddress(payTo) && e.args.value === price) payers.add(getAddress(e.args.from));
     } catch {
-      return false;
+      // Not a Transfer.
     }
-  });
-  if (!paid) return { ok: false, error: "no_matching_payment" };
+  }
+  // The rater is the payer who signed: with a key, or as a contract wallet such as an ERC-6551 token-bound account.
+  let rater: Address | null = key && payers.has(key) ? key : null;
+  if (!rater && client.verifyMessage) {
+    const verifier = { verifyMessage: client.verifyMessage.bind(client) };
+    for (const payer of payers) {
+      if (await signedBy(payer, message, signature, verifier)) {
+        rater = payer;
+        break;
+      }
+    }
+  }
+  if (!rater) return { ok: false, error: key || payers.size ? "no_matching_payment" : "invalid_signature" };
 
   return { ok: true, rating: { skill: input.skill, tx: input.tx.toLowerCase() as Hex, score: input.score, comment, rater, at: Date.now() } };
 }

@@ -127,8 +127,8 @@ export function openApiDocument() {
       },
       "/api/listings": {
         get: { tags: ["Sellers"], summary: "Every listed agent", responses: { "200": json({ type: "object" }) } },
-        post: { tags: ["Sellers"], summary: "List an x402 endpoint, signed by the wallet it pays", requestBody: body({ type: "object" }), responses: { "200": json({ type: "object" }), "400": json(ref("Error")) } },
-        delete: { tags: ["Sellers"], summary: "Remove a listing, signed by its wallet", requestBody: body({ type: "object" }), responses: { "200": json({ type: "object" }), "400": json(ref("Error")) } },
+        post: { tags: ["Sellers"], summary: "List an x402 endpoint, signed by the wallet it pays: a key or a contract wallet (EIP-1271, ERC-6492)", requestBody: body({ type: "object" }), responses: { "200": json({ type: "object" }), "400": json(ref("Error")) } },
+        delete: { tags: ["Sellers"], summary: "Remove a listing, signed by its wallet (a key or a contract wallet)", requestBody: body({ type: "object" }), responses: { "200": json({ type: "object" }), "400": json(ref("Error")) } },
       },
       "/api/sales": {
         post: {
@@ -141,7 +141,7 @@ export function openApiDocument() {
       "/api/dashboard": { get: { tags: ["Sellers"], summary: "Sales, revenue and skill health for one pay-to address", parameters: [query("address", "Pay-to wallet", true, address)], responses: { "200": json({ type: "object" }) } } },
       "/api/ratings": {
         get: { tags: ["Data"], summary: "Ratings of an agent", parameters: [query("agent", "Agent id")], responses: { "200": json({ type: "object" }) } },
-        post: { tags: ["Data"], summary: "Rate a call you paid for, signed by the paying wallet", requestBody: body({ type: "object" }), responses: { "200": json({ type: "object" }), "400": json(ref("Error")) } },
+        post: { tags: ["Data"], summary: "Rate a call you paid for, signed by the paying wallet (a key or a contract wallet)", requestBody: body({ type: "object" }), responses: { "200": json({ type: "object" }), "400": json(ref("Error")) } },
       },
       "/api/activity": { get: { tags: ["Data"], summary: "Recent settled public calls", parameters: [query("limit", "How many", false, { type: "integer", minimum: 1, maximum: 50 })], responses: { "200": json({ type: "object" }) } } },
       "/api/facilitator/supported": { get: { tags: ["Payments"], summary: "Supported x402 kinds (exact, EIP-3009) on chain 4663", responses: { "200": json({ type: "object" }) } } },

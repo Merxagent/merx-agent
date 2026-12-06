@@ -6,7 +6,8 @@
 
 import { isIP } from "node:net";
 import { lookup } from "node:dns/promises";
-import { getAddress, isAddress, isHex, recoverMessageAddress, type Address, type Hex } from "viem";
+import { getAddress, isAddress, isHex, type Address, type Hex } from "viem";
+import { signedBy, type MessageVerifier } from "./wallet-signature.ts";
 import { decodeHeader } from "../../sdk/src/encoding.ts";
 import { listingMessage, removalMessage } from "./listing-message.ts";
 import { MERX_SPLITTER } from "./contracts.ts";
@@ -164,6 +165,8 @@ export interface ListingDeps {
   resolve?: Resolver;
   probe?: Probe;
   now?: () => number;
+  /** Checks contract wallet signatures (EIP-1271, ERC-6492). Without it, only key signatures are accepted. */
+  verifier?: MessageVerifier | null;
 }
 
 /** Validates, verifies ownership and probes the endpoint. Returns the stored listing or a precise error. */
@@ -191,13 +194,9 @@ export async function submitListing(raw: Submission, deps: ListingDeps = {}): Pr
   if (typeof url === "string") return { ok: false, error: url };
   const endpoint = url.toString();
 
-  let signer: Address;
-  try {
-    signer = await recoverMessageAddress({ message: listingMessage({ agentName: raw.agentName, name: raw.name, endpoint: raw.endpoint, payTo: raw.payTo, issued: raw.issued }), signature: raw.signature as Hex });
-  } catch {
-    return { ok: false, error: "Signature is invalid" };
-  }
-  if (signer !== payTo) return { ok: false, error: "The listing must be signed by the pay-to wallet" };
+  // The pay-to wallet signs: with its key, or as a contract wallet (an ERC-6551 token-bound account, a smart account).
+  const message = listingMessage({ agentName: raw.agentName, name: raw.name, endpoint: raw.endpoint, payTo: raw.payTo, issued: raw.issued });
+  if (!(await signedBy(payTo, message, raw.signature as Hex, deps.verifier))) return { ok: false, error: "The listing must be signed by the pay-to wallet" };
 
   const quote = await checkQuote(endpoint, raw.sampleInput, payTo, deps.probe ?? defaultProbe);
   if (!quote.ok) return quote;
@@ -221,21 +220,20 @@ export async function submitListing(raw: Submission, deps: ListingDeps = {}): Pr
   return error ? { ok: false, error } : { ok: true, listing };
 }
 
-export async function removeListing(id: string, issued: string, signature: string, now = Date.now()): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function removeListing(id: string, issued: string, signature: string, now = Date.now(), verifier?: MessageVerifier | null): Promise<{ ok: true } | { ok: false; error: string }> {
   const issuedAt = Date.parse(issued);
   if (!Number.isFinite(issuedAt) || Math.abs(now - issuedAt) > SIGNATURE_WINDOW_MS) return { ok: false, error: "Signature is too old; sign again" };
   if (typeof signature !== "string" || !isHex(signature)) return { ok: false, error: "Signature is required" };
-  let signer: Address;
-  try {
-    signer = await recoverMessageAddress({ message: removalMessage(id, issued), signature: signature as Hex });
-  } catch {
-    return { ok: false, error: "Signature is invalid" };
-  }
+  // The signature is checked against the listing's own pay-to wallet, so a contract wallet can remove its listing too.
+  const current = await findListing(id);
+  if (!current) return { ok: false, error: "Listing not found" };
+  const owner: Address = current.payTo;
+  if (!(await signedBy(owner, removalMessage(id, issued), signature as Hex, verifier))) return { ok: false, error: "Only the pay-to wallet can remove this listing" };
   let error: string | null = "Listing not found";
   await updateDoc<{ listings: Listing[] }>(LISTINGS_DOC, { listings: [] }, (doc) => {
     const l = doc.listings.find((x) => x.id === id);
     if (!l) return (error = "Listing not found"), null;
-    if (l.payTo !== signer) return (error = "Only the pay-to wallet can remove this listing"), null;
+    if (l.payTo !== owner) return (error = "Only the pay-to wallet can remove this listing"), null;
     error = null;
     doc.listings = doc.listings.filter((x) => x.id !== id);
     return doc;

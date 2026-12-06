@@ -11,6 +11,8 @@ export interface FakeChainState {
   /** Make every read throw (RPC outage). */
   down?: boolean;
   receipts: Map<string, { status: "success" | "reverted"; logs: { topics: string[] }[] }>;
+  /** Contract wallets (EIP-1271): address to the check its isValidSignature runs. Any other address has no code. */
+  wallets?: Map<string, (hash: Hex, signature: Hex) => Promise<boolean>>;
 }
 
 export function newChain(): FakeChainState {
@@ -36,6 +38,12 @@ export function fakeClient(chain: FakeChainState) {
       if (chain.down) throw new Error("rpc down");
       if (args.functionName === "balanceOf") return chain.balances.get(String(args.args[0]).toLowerCase()) ?? BigInt(0);
       if (args.functionName === "authorizationState") return chain.usedNonces.has(key(String(args.args[0]), String(args.args[1])));
+      if (args.functionName === "isValidSignature") {
+        const wallet = chain.wallets?.get(String((args as { address?: string }).address).toLowerCase());
+        // An address without code answers an empty result, which does not decode.
+        if (!wallet) throw new Error("returned no data (\"0x\")");
+        return (await wallet(args.args[0] as Hex, args.args[1] as Hex)) ? "0x1626ba7e" : "0xffffffff";
+      }
       throw new Error(`unexpected read ${args.functionName}`);
     },
     async simulateContract(args: { args: readonly unknown[]; account: unknown }) {

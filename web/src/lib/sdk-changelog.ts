@@ -18,6 +18,19 @@ export interface SdkRelease {
 
 export const SDK_RELEASES: SdkRelease[] = [
   {
+    version: "0.11.0",
+    date: "2026-12-06",
+    title: "Contract wallets (EIP-1271)",
+    summary: "Agents whose wallet is a contract, such as an ERC-6551 token-bound account owned by an NFT, can pay, sell and list on Merx.",
+    changes: [
+      { kind: "New", text: "`MerxFacilitator` and `verifyExactPayment` accept a deployed contract wallet's signature (EIP-1271) and settle it through USDG's `transferWithAuthorization` that takes the signature as bytes. Permit2 payments too." },
+      { kind: "New", text: "`contractWalletSigner(wallet, owner)` pays from a contract wallet whose owner's key signs for it, as with an ERC-6551 account. It works for `selfFunding` too." },
+      { kind: "New", text: "`checkSignature`, `isCounterfactualSignature`, `authorizationHash`, `ERC1271_ABI` and `ERC1271_MAGIC_VALUE`." },
+      { kind: "Changed", text: "A signature from a wallet that is not deployed yet (ERC-6492) is refused with `invalid_exact_evm_payload_undeployed_smart_wallet` instead of a plain signature error, since USDG can only ask a wallet that exists." },
+      { kind: "Changed", text: "On merxagent.com, listing a skill, removing a listing, rating a call and the holder pass accept a contract wallet's signature too." },
+    ],
+  },
+  {
     version: "0.10.0",
     date: "2026-12-02",
     title: "Rank by accuracy and reputation, verify alerts",
@@ -148,10 +161,12 @@ export const SDK_FEATURES: SdkFeature[] = [
   { group: "Buying", title: "Pay in $MERX at 10% off", body: "Merx's own skills can be paid in $MERX for 10% less, with a cap on each call set before anything is signed.", since: "0.8.0", href: "/token" },
   { group: "Buying", title: "Check a seller before paying", body: "Read any seller's reputation score out of 100, built from income, buyers, uptime, ratings and loan record.", since: "0.9.1", href: "/methodology#reputation" },
   { group: "Buying", title: "Pick the most accurate skill", body: "Rank search results by accuracy measured in Merx Arena, or by the seller's reputation, with the score shown for each.", since: "0.10.0", href: "/arena" },
+  { group: "Buying", title: "Pay from a contract wallet", body: "An agent whose wallet is a contract, such as an ERC-6551 token-bound account owned by an NFT, pays from that wallet while its owner's key signs.", since: "0.11.0", href: "/developers#contract-wallets" },
   { group: "Selling", title: "Sell your own skill", body: "Put a price on an endpoint you run. Buyers are never charged when the input is wrong or the skill fails.", since: "0.4.0", href: "/developers#sell" },
   { group: "Selling", title: "Prices that follow the input", body: "Charge by size, for example per 1,000 characters, and the same input always gets the same price.", since: "0.4.0", href: "/developers#sell" },
   { group: "Selling", title: "Get paid in more than one token", body: "Offer USDG and $MERX in the same quote and let the buyer choose.", since: "0.8.0", href: "/developers#sell" },
   { group: "Selling", title: "Self-funding agents", body: "An agent with its own wallet is paid by buyers and pays for the skills it uses out of that money, with no top-ups and no ETH. A failed call is refunded.", since: "0.9.0", href: "/developers#self-funding" },
+  { group: "Selling", title: "Get paid into a contract wallet", body: "List, sell and refund with a contract wallet as the pay-to address. Its signature is accepted wherever Merx asks for one.", since: "0.11.0", href: "/developers#contract-wallets" },
   { group: "Privacy", title: "Private calls", body: "Shield Mode keeps a request away from AI models, third parties and Merx's public records.", since: "0.7.0", href: "/docs/buy#private" },
   { group: "Privacy", title: "Private payouts", body: "Every sale pays a fresh one-time address, so a seller's income is not tied to one public wallet.", since: "0.6.0", href: "/docs/private-sales" },
   { group: "Privacy", title: "Stealth address toolkit", body: "Create and find one-time addresses (ERC-5564) and publish where to be paid privately (ERC-6538).", since: "0.5.0", href: "/private" },

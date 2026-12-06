@@ -7,8 +7,8 @@ import {
   HEADER_PAYMENT_REQUIRED,
   HEADER_PAYMENT_RESPONSE,
   HEADER_PAYMENT_SIGNATURE,
+  isCounterfactualSignature,
   PolicyGuard,
-  recoverPayer,
   ROBINHOOD,
   tryDecodeHeader,
   type PaymentRequired,
@@ -231,11 +231,11 @@ export function Playground({ skillKey, liveEnabled = false }: { skillKey: string
 
       const signer: TypedDataSigner = { address, signTypedData: (args) => signTypedData(config, { account: address, ...args }) };
       const payload = await createPaymentPayload(signer, option, { resource: required.resource });
-      // Smart-contract wallets sign with ERC-1271, which USDG's transferWithAuthorization does not accept.
-      const signedBy = await recoverPayer(payload).catch(() => null);
-      if (!signedBy || signedBy.toLowerCase() !== address.toLowerCase()) {
-        push({ text: "✗ This wallet signs as a smart-contract account, which USDG payments do not support.", tone: "danger" });
-        push({ text: "  Use a standard wallet (browser extension or mobile app). The signature was not sent. No funds moved.", tone: "muted" });
+      // Contract wallets (EIP-1271) can pay once they exist on Robinhood Chain. One that is not deployed there yet signs
+      // with ERC-6492, which USDG cannot check, so the payment would only fail.
+      if (isCounterfactualSignature(payload.payload.signature)) {
+        push({ text: "✗ This smart wallet is not deployed on Robinhood Chain yet, so USDG cannot check its signature.", tone: "danger" });
+        push({ text: "  Deploy it on Robinhood Chain first, or pay from a standard wallet. The signature was not sent. No funds moved.", tone: "muted" });
         return stop("blocked");
       }
       push({ text: `→ POST ${endpoint}`, tone: "eth" });

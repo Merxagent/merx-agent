@@ -1,4 +1,4 @@
-import { getAddress, isAddress, isHex, recoverTypedDataAddress } from "viem";
+import { getAddress, hashTypedData, isAddress, isHex, recoverTypedDataAddress } from "viem";
 import { chainIdFromCaip2 } from "./networks.ts";
 import type { Address, Eip3009Authorization, Hex, PaymentPayload, PaymentRequirements, ResourceInfo } from "./types.ts";
 import { X402_VERSION } from "./types.ts";
@@ -97,6 +97,7 @@ export async function createPaymentPayload(
   };
 }
 
+/** The key that signed an ordinary (ECDSA) payment. A contract wallet's payment has no such key: see checkSignature. */
 export async function recoverPayer(payload: PaymentPayload): Promise<Address> {
   return recoverTypedDataAddress({
     domain: eip712Domain(payload.accepted),
@@ -104,6 +105,16 @@ export async function recoverPayer(payload: PaymentPayload): Promise<Address> {
     primaryType: "TransferWithAuthorization",
     message: authorizationMessage(payload.payload.authorization),
     signature: payload.payload.signature,
+  });
+}
+
+/** The EIP-712 digest the payer signs: what an EIP-1271 wallet's isValidSignature is asked about. */
+export function authorizationHash(payload: PaymentPayload): Hex {
+  return hashTypedData({
+    domain: eip712Domain(payload.accepted),
+    types: TRANSFER_WITH_AUTHORIZATION_TYPES,
+    primaryType: "TransferWithAuthorization",
+    message: authorizationMessage(payload.payload.authorization),
   });
 }
 

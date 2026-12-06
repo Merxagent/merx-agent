@@ -4,8 +4,9 @@
 //
 // Spec: https://github.com/coinbase/x402/blob/main/specs/schemes/exact/scheme_exact_evm.md (assetTransferMethod "permit2").
 
-import { getAddress, isAddress, isHex, parseAbi, recoverTypedDataAddress, type PublicClient } from "viem";
+import { getAddress, hashTypedData, isAddress, isHex, parseAbi, recoverTypedDataAddress, type PublicClient } from "viem";
 import { chainIdFromCaip2, networkByCaip2 } from "./networks.ts";
+import { checkSignature, isCounterfactualSignature } from "./signature.ts";
 import type { Address, Hex, PaymentRequirements, ResourceInfo, VerifyResponse } from "./types.ts";
 import { X402_VERSION } from "./types.ts";
 
@@ -166,6 +167,16 @@ export async function recoverPermit2Payer(payload: Permit2PaymentPayload, chainI
   });
 }
 
+/** The EIP-712 digest the payer signs for Permit2. */
+export function permit2Hash(payload: Permit2PaymentPayload, chainId: number): Hex {
+  return hashTypedData({
+    domain: permit2Domain(chainId),
+    types: PERMIT2_WITNESS_TYPES,
+    primaryType: "PermitWitnessTransferFrom",
+    message: permit2Message(payload.payload.permit2Authorization),
+  });
+}
+
 export function permit2SettleArgs(payload: Permit2PaymentPayload) {
   const a = payload.payload.permit2Authorization;
   const m = permit2Message(a);
@@ -205,10 +216,16 @@ export async function verifyPermit2Payment(payload: unknown, requirements: Payme
   if (BigInt(a.witness.validAfter) > BigInt(now)) return invalid("invalid_exact_evm_payload_authorization_valid_after", payer);
   if (BigInt(a.deadline) <= BigInt(now + (options.settleBufferSeconds ?? 6))) return invalid("invalid_exact_evm_payload_authorization_valid_before", payer);
 
+  // A key signature or a deployed contract wallet's (EIP-1271); Permit2 itself asks the wallet when it has code.
+  let hash: Hex;
   try {
-    if (lower(await recoverPermit2Payer(payload, chainId)) !== lower(payer)) return invalid("invalid_exact_evm_payload_signature", payer);
+    hash = permit2Hash(payload, chainId);
   } catch {
     return invalid("invalid_exact_evm_payload_signature", payer);
+  }
+  if (!(await checkSignature(options.client, payer, hash, payload.payload.signature))) {
+    const undeployed = isCounterfactualSignature(payload.payload.signature);
+    return invalid(undeployed ? "invalid_exact_evm_payload_undeployed_smart_wallet" : "invalid_exact_evm_payload_signature", payer);
   }
 
   const token = getAddress(requirements.asset);

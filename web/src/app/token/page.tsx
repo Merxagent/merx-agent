@@ -39,6 +39,40 @@ const NOTES = [
   "Nothing is locked or sent anywhere. You sign a free holder pass once a day, the market reads your balance, and the tokens stay in your wallet.",
 ];
 
+// Read from Robinhood Chain on 2026-12-07: the token's bytecode and storage, the Pons launch curve, and the Uniswap v4
+// pool's Initialize event and hook state (launches(poolId) holds the fees snapshotted when the pool was registered).
+const LAUNCH_WALLET = "0x716BD20931Cd668931D631220d035B087fdF618d";
+const POOL_ID = "0x28d43dc02193ee20fdc805b2349057881b54ea11c34df6eafb26402ee4d0077c";
+const POOL_HOOK = "0xE5e702641Ea86F4ae6cC3cDaeD2B886f976Be044";
+const EXPLORER = "https://robinhoodchain.blockscout.com";
+const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+type Fact = { label: string; text: string; link?: { href: string; label: string } };
+
+const FACTS = (token: string): Fact[] => [
+  {
+    label: "Control",
+    text: `No owner, no mint function, no upgradeable proxy, no pause and no blacklist. The supply of ${TOTAL_SUPPLY} is fixed.`,
+    link: { href: `https://repo.sourcify.dev/4663/${token}`, label: "Source on Sourcify (exact match)" },
+  },
+  { label: "Transfers", text: "No transfer tax: sending $MERX from one wallet to another costs only gas." },
+  { label: "Launch", text: "Launched on the Pons launchpad on 29 November 2026 and graduated from its bonding curve to a Uniswap v4 pool." },
+  {
+    label: "Main pool",
+    text: `Uniswap v4, ETH/$MERX, pool ID ${short(POOL_ID)}, with Pons' swap hook (${short(POOL_HOOK)}).`,
+    link: { href: `https://dexscreener.com/robinhood/${POOL_ID}`, label: "Pool on DEX Screener" },
+  },
+  {
+    label: "Swap fee",
+    text: `2.95% of each swap in that pool: 0.3% goes to Pons and 2.65% to Merx's launch wallet (${short(LAUNCH_WALLET)}), made of a 1.95% creator fee and 70% of Pons' 1% pool fee. The rates were fixed when the pool was registered and cannot be changed for this pool.`,
+    link: { href: `https://repo.sourcify.dev/4663/${POOL_HOOK}`, label: "Hook source on Sourcify" },
+  },
+  {
+    label: "Wallet warnings",
+    text: "Some wallets that use Blockaid's scanner warn about $MERX. The token contract has none of the features such warnings are about; the only charge is the pool's fixed swap fee above. Before you trade, check that the contract address matches the one on this page.",
+  },
+];
+
 const NOT = [
   "No share of Merx revenue, and no payouts to holders.",
   "No promised buybacks, price targets or returns.",
@@ -171,6 +205,43 @@ export default function TokenPage() {
           )}
         </div>
       </section>
+
+      {CONTRACT_ADDRESS && (
+        <section id="facts" className="mt-14 scroll-mt-24" aria-labelledby="facts-title">
+          <h2 id="facts-title" className="font-display text-[22px] font-semibold tracking-[-0.02em]">
+            Contract and trading facts
+          </h2>
+          <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-fg-muted">
+            Read from Robinhood Chain on 7 December 2026. Each line can be checked on-chain or at the link beside it.
+          </p>
+          <dl className="mt-5 border-t border-line">
+            <div className="grid gap-1 border-b border-line py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6">
+              <dt className="text-[13px] text-fg-subtle">Contract</dt>
+              <dd className="text-[14px] leading-relaxed text-fg-muted">
+                <a href={`${EXPLORER}/token/${CONTRACT_ADDRESS}`} target="_blank" rel="noopener noreferrer" className="break-all font-mono text-[13px] text-fg underline underline-offset-2 hover:text-signal">
+                  {CONTRACT_ADDRESS}
+                </a>
+              </dd>
+            </div>
+            {FACTS(CONTRACT_ADDRESS).map((f) => (
+              <div key={f.label} className="grid gap-1 border-b border-line py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-6">
+                <dt className="text-[13px] text-fg-subtle">{f.label}</dt>
+                <dd className="text-[14px] leading-relaxed text-fg-muted">
+                  {f.text}
+                  {f.link && (
+                    <>
+                      {" "}
+                      <a href={f.link.href} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-fg underline underline-offset-2 hover:text-signal">
+                        {f.link.label} ↗
+                      </a>
+                    </>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
       <p className="mt-14 border-t border-line pt-6 text-[12px] leading-relaxed text-fg-subtle">
         Tokens are risky and can lose all of their value. Nothing on this page is an offer, financial advice or a promise of returns. Merx Agent is not
